@@ -410,13 +410,79 @@ $$
 \end{cases}}
 $$
 
+Computing the values of $\rho(k)$ for $\text{lags}\leq6$
+
+**Table 1.** Autocorrelation values $\rho(k)$ for lags $k = 0$ to $6$.
+
+| k        | 0   | 1     | 2     | 3      | 4      | 5      | 6      |
+| :------- | :-- | :---- | :---- | :----- | :----- | :----- | :----- |
+| **ρ(k)** | 1   | 0.739 | 0.239 | -0.130 | -0.250 | -0.185 | -0.060 |
+
 Sketching the autocorrelation function for $\text{lags}\leq6$ we get
 
 |        ![Fig1](figure-1.png)         |
 | :----------------------------------: |
-| *Figure 1: Autocorrelation function* |
+| *Figure 1: Autocorrelation Function* |
+
+
+
 ### Question 4.3
 #### Statement
 Sketch the partial autocorrelation function for $\text{lags}\leq 4$.
 
 #### Solution
+To calculate the partial autocorrelation function, can use the recursion formulas from apendix B of \[1\]
+$$
+\begin{align}
+\phi_{k+1, j}&=\phi_{k, j}-\phi_{k+1, k+1}\phi_{k, k+1-j}, \quad j=1,\dots,k \\
+\phi_{k+1,k+1} & =\frac{\rho(k+1)-\sum_{j=1}^{k} \phi_{k,j}\rho(k+1-j)}{1-\sum_{j=1}^{k} \phi_{k,j}\rho(j)}
+\end{align}
+$$
+
+For $\phi_{1,1}$ we get
+$$
+\phi_{1,1}=\frac{\rho(1)-\sum_{j=1}^{0} \phi_{0,j}\rho(1-j)}{1-\sum_{j=1}^{0} \phi_{0,j}\rho(j)} =\frac{\rho(1)-0}{1-0}=\rho(1)=\frac{17}{23} \approx 0.7391
+$$
+
+For $\phi_{2,2}$ we get
+$$
+\phi_{2,2} =\frac{\rho(2)-\sum_{j=1}^{1} \phi_{1,j}\rho(2-j)}{1-\sum_{j=1}^{1} \phi_{1,j}\rho(j)}=\frac{\rho(2)-\phi_{1,1}\rho(1)}{1- \phi_{1,1}\rho(1)}=\frac{\frac{11}{46} - \frac{17^2}{23^2}}{1-\frac{17^2}{23^2}}=-\frac{65}{96}\approx -0.6771
+$$
+
+For $\phi_{3,3}$ we get
+$$
+\begin{align}
+\phi_{3,3}  & =\frac{\rho(3)-\sum_{j=1}^{2} \phi_{2,j}\rho(3-j)}{1-\sum_{j=1}^{2} \phi_{2,j}\rho(j)}  \\
+ & = \frac{-\frac{3}{23}-\phi_{2,1}\rho(2)-\phi_{2,2}\rho(1)}{1-\phi_{2,1}\rho(1)-\phi_{2,2}\rho(2)} \\
+ & = \frac{-\frac{3}{23}-\frac{11}{46}(\phi_{1, 1}-\phi_{2, 2}\phi_{1, 1})+\frac{65}{96}\frac{17}{23}}{1-\frac{17}{23}(\phi_{1, 1}-\phi_{2, 2}\phi_{1, 1})+\frac{11}{46}\frac{65}{96}}  \\
+ & = \frac{-\frac{3}{23}-\frac{11}{46}\left( \frac{17}{23}+\frac{65}{96}\frac{17}{23} \right)+\frac{65}{96}\frac{17}{23}}{1-\frac{17}{23}\left( \frac{17}{23}+\frac{65}{96}\frac{17}{23} \right)+\frac{11}{46}\frac{65}{96}} \\
+ & = \frac{65}{217} \approx 0.2995
+\end{align}
+$$
+
+Finally, for $\phi_{4,4}$ we get
+$$
+\begin{align}
+\phi_{4, 4} & = \frac{\rho(4)-\sum_{j=1}^{3} \phi_{3,j}\rho(4-j)}{1-\sum_{j=1}^{3} \phi_{3,j}\rho(j)} \\
+ & = \frac{\rho(4)- \phi_{3,1}\rho(3)- \phi_{3,2}\rho(2)- \phi_{3,3}\rho(1)}{1-\phi_{3,1}\rho(1)-\phi_{3,2}\rho(2)-\phi_{3,3}\rho(3)} \\
+ & = \frac{-\frac{1}{4}+\frac{3}{23}\phi_{3,1}- \frac{11}{46}\phi_{3,2}- \frac{17}{23}\phi_{3,3}}{1-\frac{17}{23}\phi_{3,1}-\frac{11}{46}\phi_{3,2}+\frac{3}{23}\phi_{3,3}} \\
+ & = \frac{-\frac{1}{4}+\frac{3}{23}(\phi_{2, 1}-\phi_{3, 3}\phi_{2, 2})- \frac{11}{46}(\phi_{2, 2}-\phi_{3, 3}\phi_{2, 1})- \frac{17}{23}\frac{65}{217}}{1-\frac{17}{23}(\phi_{2, 1}-\phi_{3, 3}\phi_{2, 2})-\frac{11}{46}(\phi_{2, 2}-\phi_{3, 3}\phi_{2, 1})+\frac{3}{23}\frac{65}{217}}  \\
+ & = \frac{-\frac{1}{4}+\frac{3}{23}\left( \frac{17}{23}+\frac{65}{96}\frac{17}{23}+\frac{65}{217}\frac{65}{96} \right)- \frac{11}{46}\left( -\frac{65}{96}-\frac{65}{217}\left( \frac{17}{23}+\frac{65}{96}\frac{17}{23} \right) \right)- \frac{17}{23}\frac{65}{217}}{1-\frac{17}{23}\left( \frac{17}{23}+\frac{65}{96}\frac{17}{23}+\frac{65}{217}\frac{65}{96} \right)-\frac{11}{46}\left( -\frac{65}{96}-\frac{65}{217}\left( \frac{17}{23}+\frac{65}{96}\frac{17}{23} \right) \right)+\frac{3}{23}\frac{65}{217}}  \\
+ & = -\frac{130}{893}\approx -0.1456
+\end{align}
+$$
+
+**Table 2.** Partial Autocorrelation values $\phi_{k, k}$ for lags $k = 1$ to $4$.
+
+| k                 | 1      | 2       | 3      | 4       |
+| :---------------- | :----- | :------ | :----- | :------ |
+| **$\phi_{k, k}$** | 0.7391 | -0.6771 | 0.2995 | -0.1456 |
+
+|            ![Fig1](figure-2.png)             |
+| :------------------------------------------: |
+| *Figure 2: Partial Autocorrelation Function* |
+
+---
+## References
+\[1\] H. Madsen, _Time Series Analysis_, 1st ed. Boca Raton, United States of America: Chapman & Hall/CRC, 2007.
+
