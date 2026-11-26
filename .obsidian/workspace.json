@@ -1,14 +1,14 @@
 {
   "main": {
-    "id": "2b5a1ce9ac640f60",
+    "id": "9d1742bac028d480",
     "type": "split",
     "children": [
       {
-        "id": "34a488b57fcc95ad",
+        "id": "5afa50a9f9509701",
         "type": "tabs",
         "children": [
           {
-            "id": "44933d122fa639c4",
+            "id": "8fb478d30bf0a4f4",
             "type": "leaf",
             "state": {
               "type": "markdown",
@@ -23,22 +23,22 @@
             }
           },
           {
-            "id": "3e06066dce638539",
+            "id": "d852e4e946ab72e9",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "NJU/时间系列/第5课.md",
+                "file": "NJU/时间系列/第4课.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": false
               },
               "icon": "lucide-file",
-              "title": "第5课"
+              "title": "第4课"
             }
           },
           {
-            "id": "290e5b4f6095664e",
+            "id": "dd9657ea9163f92d",
             "type": "leaf",
             "state": {
               "type": "markdown",
@@ -59,15 +59,15 @@
     "direction": "vertical"
   },
   "left": {
-    "id": "db727799aae28055",
+    "id": "4d8b86ae1739f549",
     "type": "split",
     "children": [
       {
-        "id": "8511d41db5a61b27",
+        "id": "d71271ea6fabff75",
         "type": "tabs",
         "children": [
           {
-            "id": "84a2f043215732a9",
+            "id": "85753297cc7b57d9",
             "type": "leaf",
             "state": {
               "type": "file-explorer",
@@ -82,12 +82,12 @@
             }
           },
           {
-            "id": "8e6e785ed30d57b1",
+            "id": "ab95b8f511e255ca",
             "type": "leaf",
             "state": {
               "type": "search",
               "state": {
-                "query": "",
+                "query": "tag:excess-function",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -99,7 +99,7 @@
             }
           },
           {
-            "id": "c8666cedacc59d0e",
+            "id": "6b28b184805003c7",
             "type": "leaf",
             "state": {
               "type": "bookmarks",
@@ -115,23 +115,23 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 267.84316635131836
   },
   "right": {
-    "id": "42887bb378668891",
+    "id": "9cb271245be54543",
     "type": "split",
     "children": [
       {
-        "id": "b12ae8fc501c2480",
+        "id": "78f9df4316e0a673",
         "type": "tabs",
         "children": [
           {
-            "id": "ec7f5759f7996668",
+            "id": "6e3fe6012d845962",
             "type": "leaf",
             "state": {
               "type": "backlink",
               "state": {
-                "file": "NJU/时间系列/第5课.md",
+                "file": "NJU/刘老师/books/Knowled In Action/Mind Map.canvas",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -145,12 +145,12 @@
             }
           },
           {
-            "id": "91a965acab515806",
+            "id": "54df24932deca31d",
             "type": "leaf",
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "NJU/时间系列/第5课.md",
+                "file": "NJU/刘老师/books/Knowled In Action/Mind Map.canvas",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -159,7 +159,7 @@
             }
           },
           {
-            "id": "7f5deebc5fe19ef3",
+            "id": "444d3f3b8ffb8a35",
             "type": "leaf",
             "state": {
               "type": "tag",
@@ -174,12 +174,12 @@
             }
           },
           {
-            "id": "d07609e6ff927096",
+            "id": "135c1e126b6ccdf1",
             "type": "leaf",
             "state": {
               "type": "outline",
               "state": {
-                "file": "NJU/时间系列/第5课.md",
+                "file": "NJU/刘老师/books/Knowled In Action/Mind Map.canvas",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -211,19 +211,48 @@
       "templater-obsidian:Templater": false
     }
   },
-  "active": "3e06066dce638539",
+  "active": "d852e4e946ab72e9",
   "lastOpenFiles": [
-    "NJU/时间系列/证明/第5课.md",
-    "NJU/时间系列/第4课.md",
+    "NJU/随机过程/Renewal Theory/Renewal Function-DESKTOP-ELAIAM5.md",
+    "NJU/随机过程/Renewal Theory/Elementary Renewal Theorem-DESKTOP-ELAIAM5.md",
     "NJU/时间系列/第5课.md",
-    "NJU/时间系列/教室的记本/Pasted image 20260917103609.png",
-    "NJU/刘老师/Belief Revision In a Probabilistic Setting.md",
-    "NJU/时间系列/教室的记本/Pasted image 20260917105315.png",
+    "NJU/时间系列/第4课.md",
+    "NJU/时间系列/证明/第5课.md",
+    "NJU/时间系列/第3课.md",
     "NJU/时间系列/证明/第4课.md",
-    "NJU/时间系列/教室的记本/第5课.md",
+    "NJU/时间系列/证明",
+    "NJU/随机过程/第1课（听）.md",
+    "NJU/随机过程/第2课（听）.md",
+    "conflict-files-obsidian-git.md",
+    "NJU/刘老师/Belief Revision In a Probabilistic Setting.md",
+    "NJU/时间系列/第1课.md",
     "NJU/时间系列/第2课.md",
-    "NJU/时间系列/第1课-DESKTOP-ELAIAM5.md",
-    "NJU/时间系列/第2课-DESKTOP-ELAIAM5.md",
-    "NJU/时间系列/第1课.md"
+    "NJU/随机过程/作业/Stochastic Processes Homework 2.md",
+    "NJU/随机过程/Renewal Theory/Key Renewal Theorem.md",
+    "NJU/随机过程/Renewal Theory/images/image-9.png",
+    "NJU/随机过程/Renewal Theory/images/image-8.png",
+    "NJU/随机过程/Renewal Theory/images/image-7.jpg",
+    "NJU/随机过程/Renewal Theory/images/image-6.jpg",
+    "NJU/随机过程/Renewal Theory/images/image-5.jpg",
+    "NJU/随机过程/Renewal Theory/images/image-10.png",
+    "NJU/随机过程/Renewal Theory/Symmetric Random Walk.md",
+    "NJU/随机过程/Renewal Theory/Renewal Reward Process.md",
+    "NJU/随机过程/Renewal Theory/Regenerative Process.md",
+    "NJU/随机过程/Renewal Theory/Delayed Renewal Process.md",
+    "NJU/随机过程/Renewal Theory/Alternating Renewal Process.md",
+    "NJU/随机过程/Concepts/Central Limit Theorem.md",
+    "NJU/随机过程/Renewal Theory/Elementary Renewal Theorem.md",
+    "NJU/随机过程/Renewal Theory/Renewal Function.md",
+    "NJU/随机过程/Renewal Theory/Renewal Process.md",
+    "NJU/随机过程/Renewal Theory/Stopping Time.md",
+    "NJU/随机过程/Concepts/Memoryless Property.md",
+    "NJU/随机过程/Renewal Theory/images/image-4.png",
+    "NJU/随机过程/Renewal Theory/images/image-3.jpeg",
+    "NJU/刘老师/books/Knowled In Action/Mind Map.canvas",
+    "NJU/随机过程/Renewal Theory/images/image-2.jpg",
+    "NJU/随机过程/Renewal Theory/images/image-1.png",
+    "NJU/随机过程/Renewal Theory/images",
+    "NJU/随机过程/Renewal Theory",
+    "NJU/随机过程/Concepts"
   ]
 }
