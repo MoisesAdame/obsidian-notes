@@ -102,6 +102,23 @@ Where:
 - $\Theta$ is all the possible combinations of $\theta$'s. There should be $2^k$.
 - $r_{\theta}$ is the probability for each combination $\theta$.
 
+### Section 3.2
+#### Definition Progression over WR-PKB
+Given a WR-PKB $T$ over facts AF = {𝛼1, . . . , 𝛼𝑘 }, a BATs Σ = Σ𝑝𝑜𝑠𝑡 ∪ Σ𝑙 ∪ Σ𝑜𝑖 , and a stochastic action 𝑡, another WR-PKB 𝑇′ (over AF) is said to be a progression of𝑇 wrt Σ and 𝑡 if
+$$
+T \land K\Sigma \models [t]T'
+$$
+
+Where
+- $T$ is the original Probabilistic knowledge base.
+- $K\Sigma$ is the **knowledge base** all the formulas (a sentence built from fluents, actions, connectives, and modalities that is either true or false) that are known with certainty (believed with probability 1)
+- $t$ is an stochastic action
+- $T'$ is the progressed PKB.
+
+### Section 4.1
+
+
+
 
 ## Questions
 ### Section 2.2
