@@ -188,4 +188,5 @@ $$
 $$
 (-) \quad \gamma_{F}^-(\vec{x}, a, s) \supset \neg F(\vec{x}, do(a, s))
 $$
+
 ### Transformation of Effect Axioms to Normal Form
