@@ -103,6 +103,28 @@ Where:
 - $r_{\theta}$ is the probability for each combination $\theta$.
 
 
+
+
+#### Deterministic Actions with SCF-SSA's
+- Deterministic Action: An action with certainty 1.
+- If we apply this action to a PKB we will have two types of facts
+	- $\Omega_{t}$: Facts that are *true* or *false*
+	- $AF - \Omega_{t}$: Facts that are uncertain.
+- Because the facts in $\Omega_{t}$ are true or false, they become independent.
+- Our FR-PKB will be a graph with the independent edges removed, that is:
+
+Given a FR-PKB with $G=\langle G, T\rangle$ with with $G=(V, E)$ with deterministic action $t$, we define a new graph $G'=(V', E')$, where:
+- $V'=V$
+- $E'=\{ \langle v_{1}, v_{2}\rangle \in E | v_{1} \not\in \Omega_{t} \text{ and } v_{2} \not\in \Omega_{t}\rangle \}$
+
+#### Theorem 4.6
+According to this theorem, we can factorize the progression of a FR-PKB ⟨𝐺, 𝑇⟩, that is $T'_{WR-PKB}$ as a graph as the one described above.
+
+
+
+
+
+
 ## Questions
 ### Section 2.2
 1. In definition of Basic action theory, what is the difference the initial situation $s_{0}$ the initial theory $\Sigma_{0}$?
