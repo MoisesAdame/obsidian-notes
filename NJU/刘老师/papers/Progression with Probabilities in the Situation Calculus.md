@@ -158,6 +158,14 @@ A factored representation of PKB over the facts (a set of things that we know) $
   </tr>
 </table>
 
+### Section 4.2 Progression of FR-PKB
+#### Definition 4.5 (Progression of FR-PKB)
+
+
+
+
+
+
 
 ## Questions
 ### Section 2.2
