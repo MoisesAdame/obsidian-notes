@@ -116,8 +116,47 @@ Where
 - $T'$ is the progressed PKB.
 
 ### Section 4.1
+#### Factored Representation of PKB
+Use graphical representations (graphs) to represent the Probabilistic Knowledge Bases
 
+#### Theorem 4.3 (Factorize a Joint Distribution Over a Chordal Graph)
+$$
+P(\mathbf{X}=\mathbf{x})=\frac{\Pi_{c \in \mathcal{C}}Pr(\mathbf{X}_{c} = \mathbf{x}_{c})}{\Pi_{s \in \mathcal{S}}Pr(\mathbf{X}_{s} = \mathbf{x}_{s})}
+$$
 
+Where
+- $C$ is the set of cliques
+- $S$ is the set of separators.
+
+For example 
+![[NJU/刘老师/papers/images/image-1.png]]
+
+A *chordal graph is a graph whose cycles of lenght of more than 4 have a chord*. In this case (a) and (b) are chordal graphs because they do not have a cycle of more than length 4. In the other hand (c) is not chordal because even though it has a cycle of length 4 it does not have a chord.
+
+Now (a) has:
+- Cliques: 2 Cliques (eh(A)-eh(B) and eh(B)-eh(C)).
+- Separators: 1 Separator (eh(B))
+
+#### Defintion 4.4 (Factored Representation of PKB)
+A factored representation of PKB over the facts (a set of things that we know) $AF = \{ a_{1}, \dots, a_{k} \}$ is a pair $\langle G , T\rangle$, where:
+- $G=(V, E)$ is an undirected chordal graph.
+- $V=AF$ The vertices are the facts from the knowledge base.
+- $T=\{ \mathbf{B}(\theta:r_{\theta}) | \theta \in \Theta_{S} \text{ or } \Theta_{C}\}$
+
+- By Theorem 4.3 A FR-PKB is equivalent to a WR-PKB.
+
+#### From Original to Factored Representation
+
+<table>
+  <tr>
+    <td><img src="image-2.png" width="400"></td>
+    <td><img src="image-3.png" width="400"></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Original Probability Knowledge Base</em></td>
+    <td align="center"><em>Factored Probability Knowledge Base</em></td>
+  </tr>
+</table>
 
 
 ## Questions
