@@ -121,6 +121,11 @@ Given a FR-PKB with $G=\langle G, T\rangle$ with with $G=(V, E)$ with determinis
 According to this theorem, we can factorize the progression of a FR-PKB ⟨𝐺, 𝑇⟩, that is $T'_{WR-PKB}$ as a graph as the one described above.
 
 
+#### Example 4.7
+- If we have a deterministic action $t=\text{putground}(A)$, what would happen is that the graph from figure 1(a) will have the edge from $eh(A)$ to $eh(B)$ removed.
+- If we have a deterministic action $t=\text{putground}(B)$, what would happen is that the graph from figure 1(a) would end up as a graph with no edges.
+
+
 
 
 
