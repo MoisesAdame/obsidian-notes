@@ -5,15 +5,15 @@ Date: 2026-12-03 : 18:56
 ***
 ## 📖 Notation Glossary
 
-| Symbol / Term              | Meaning                                                   |
-| -------------------------- | --------------------------------------------------------- |
-| Fluent `F`                 | Predicate whose value changes with actions                |
+| Symbol / Term      | Meaning                                                                |
+| ------------------ | ---------------------------------------------------------------------- |
+| conditional belief | beliefs expressed as a in-then statementr                              |
+| only believing     | only the things that are in my conditional knowledge base are believed |
 
 ---
-
 ## 🗓️ Daily Plan & Checklist
 ### Week 1 — Orientation & Foundations
-- [ ] **Day 1 (today):** Abstract + §1 Introduction → 3 core ingredients + regression/progression duality
+- [x] **Day 1 (today):** Abstract + §1 Introduction → 3 core ingredients + regression/progression duality
 - [ ] **Day 2:** §2.1 (situation calculus, ES, sensing vs. revision); skim §2.2–2.3 for names
 - [ ] **Day 3:** §3.1 Syntax (Defs 1–3); redraw vocabulary table + grammar rules
 - [ ] **Day 4:** §3.2 Semantics — first pass (shape only: worlds, spheres, plausibility)
@@ -48,8 +48,16 @@ Date: 2026-12-03 : 18:56
 > *What problem does it solve? What breaks without it?*
 
 ### 1 Introduction
-- Core ingredients: …
-- Regression vs. progression: …
+- **Progression**: Check if formula is true after some actions.
+- **Types of change**: Physical (real world). Epistemic (what the agent believes.)
+- **Belief Revision**: Solve inconsistencies in what an agent knows, via dropping as little as possible old beliefs.
+- **Belief Projection Problem**: What the agent beliefs after actions make some change.
+- **Ways of Approaching the Belief Projection Problem**: 
+	- **Regression**: 
+	- **Progression**: Apply effect of action to KB and check new KB with the query. (Computationally expensive)
+- **Beliefs**:
+	- **How are they expressed?**: Using *conditional belifs* (if then statement).
+	- **Only-Believing**: Only what is in our *conditional knowledge base* is what the agent believes.
 
 ### 2 Related Work
 - …
