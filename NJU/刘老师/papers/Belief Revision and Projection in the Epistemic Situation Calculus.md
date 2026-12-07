@@ -5,14 +5,18 @@ Date: 2026-12-03 : 18:56
 ***
 ## 📖 Notation Glossary
 
-| Symbol / Term      | Meaning                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| conditional belief | beliefs expressed as a if-then statement                                                                     |
-| only believing     | only the things that are in my conditional knowledge base are believed                                       |
-| sensing            | all the worlds that disagree with the actual world on the value of a specific formula are deemed impossible. |
-| standard names     | unique identifiers of all individuals                                                                        |
-| $[t]\alpha$        | $\alpha$ holds after action $t$.                                                                             |
-| $\square\alpha$    | $\alpha$ holds after any sequence of actions                                                                 |
+| Symbol / Term                                                                   | Meaning                                                                                                      |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| conditional belief                                                              | beliefs expressed as a if-then statement                                                                     |
+| only believing                                                                  | only the things that are in my conditional knowledge base are believed                                       |
+| sensing                                                                         | all the worlds that disagree with the actual world on the value of a specific formula are deemed impossible. |
+| standard names                                                                  | unique identifiers of all individuals                                                                        |
+| $[t]\alpha$                                                                     | $\alpha$ holds after action $t$.                                                                             |
+| $\square\alpha$                                                                 | $\alpha$ holds after any sequence of actions                                                                 |
+| $\mathbf{B}(\alpha\implies\beta)$                                               | it is believed that if $\alpha$ is true, then presumably $\beta$ is true.                                    |
+| $\mathbf{O}\{ \phi_{1} \implies \psi_{1}, \dots, \phi_{m} \implies \psi_{m} \}$ | the conditions $\phi_{i}\implies \psi_{i}$ are all that are believed.                                        |
+| $w\gg n$                                                                        | progression of the world $w$ by the action standard name $n$                                                 |
+| $\alpha_{t}^x$                                                                  | a formula $\alpha$ where all the $x$ are substiututed by $t$                                                 |
 
 ---
 ## 🗓️ Daily Plan & Checklist
@@ -88,9 +92,23 @@ Date: 2026-12-03 : 18:56
 	- **Order of Operations (from first to last)**: $\land$, $\lor$, $\square$
 	- **Free Variables are Universally Quatified**: Example:
 		- $\square[a]Broken(y)\equiv Broken(y) \lor InBox(y) \land Fragile(y)\land a=dropbox$
+		- $\forall a \forall y \square (([a]Broken(y)) \equiv (Broken(y) \lor (InBox(y) \land Fragile(y)) \land (a = dropbox)))$
+	- $\alpha_{t}^x$: a formula $\alpha$ where all the $x$ are substiututed by $t$
 
 #### 3.2 Semantics
-- …
+- **Key Ingredient of Semantics**: WORLDS.
+- World gives a 1) standard name to each primitive term 2) truth value to each primitive atom.
+- A world is a function. 
+	- $w: \text{primitive object terms}\to \text{standard names}$
+	- $w: \text{primitive rigid atoms}\to \{ 0, 1 \} \text{ (truth values)}$
+	- $w: \text{primitive fluent atoms} \times \text{action sequence}\to \{ 0, 1 \} \text{ (truth values)}$
+- **Progression**: $w \gg n$ the world $w$ is progressed by the action standard name $n$.
+- **Example**:
+	- Plain Words: $^{\#}5$ is the gift, is fragile, is not broken and brakes after dropbox.
+	- Our language: $w[\text{gift}]=^{\#}5$, $w[Fragile(^{\#}5)]=1$, $w[Broken(^{\#}5)]=0$, $w[Broken(^{\#}5), \langle dropbox \rangle]=1$
+	- Progressing $w$ by dropbox: $(w\gg dropbox)[Broken(^{\#}5), \langle\rangle]=1$
+- **Entailment And Worlds**
+	- 
 
 #### 3.3 Conditional Beliefs
 - …
