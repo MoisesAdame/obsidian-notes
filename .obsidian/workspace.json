@@ -116,8 +116,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 300
   },
   "right": {
     "id": "42887bb378668891",
@@ -215,18 +214,21 @@
   },
   "active": "177cd935c15a8a24",
   "lastOpenFiles": [
-    "NJU/刘老师/papers/Progression with Probabilities in the Situation Calculus.md",
+    "NJU/刘老师/concepts/Propositional Logic.md",
+    "NJU/刘老师/concepts/Situation Calculus.md",
+    "NJU/刘老师/books/Knowledge In Action/4 Foundations.md",
+    "NJU/刘老师/books/Knowledge In Action/3 Introduction to the Situation Calculus.md",
+    "NJU/刘老师/books/Knowledge In Action/2 Logical Preliminaries.md",
+    "NJU/刘老师/books/Knowledge In Action/1 Introduction.md",
     "NJU/刘老师/papers/Belief Revision and Projection in the Epistemic Situation Calculus.md",
+    "NJU/刘老师/papers/Progression with Probabilities in the Situation Calculus.md",
     "NJU/刘老师/Belief Revision In a Probabilistic Setting.md",
     "NJU/刘老师/papers/Belief Revision In a Probabilistic Setting.md",
     "NJU/刘老师/papers/images/image-3.png",
     "NJU/刘老师/papers/images/image-2.png",
     "NJU/刘老师/papers/images/image-1.png",
     "NJU/刘老师/papers/images",
-    "NJU/刘老师/concepts/Situation Calculus.md",
-    "NJU/刘老师/books/Knowled In Action/Mind Map.canvas",
-    "NJU/刘老师/books/Knowled In Action/3 Introduction to the Situation Calculus.md",
-    "NJU/刘老师/books/Knowled In Action/4 Foundations.md",
+    "NJU/刘老师/books/Knowledge In Action/Mind Map.canvas",
     "NJU/时间系列/第5课.md",
     "NJU/时间系列/作业/Time Series Analysis Homework 1 (QA).md",
     "NJU/时间系列/证明/第5课.md",
