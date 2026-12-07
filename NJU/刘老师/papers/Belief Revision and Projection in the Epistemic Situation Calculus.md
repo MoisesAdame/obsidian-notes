@@ -60,7 +60,12 @@ Date: 2026-12-03 : 18:56
 	- **Only-Believing**: Only what is in our *conditional knowledge base* is what the agent believes.
 
 ### 2 Related Work
-- …
+- The problem of considering may worlds is considered by Lakemeyer and Levesque in **Epistemic Situation Calculus $\mathcal{ES}$**. In $\mathcal{ES}$ a **knowledge base** is all an agent knows.
+- Reiter proposed **Basic Action Theories** in order to solve frame problem and projection problem.
+- **Sensning**: All the worlds that disagree with the actual world on the value of a specific formula are deemed impossible.
+- **AGM Postulates**: Seminal work on belief revision.
+- **Darwiche-Pearl Postulates**: Iterated revision.
+- **Revision Operators**: Beacuse Iterated Revision is an open problem, there are many revision operators like: 1) Natural Revision. 2) Lexicographic Revision. 3) Restrained Revision 4) Irrevocable Revision 5) Darwiche-Pearl Operator.
 
 ### 3 The Logic ESB
 #### 3.1 Syntax
