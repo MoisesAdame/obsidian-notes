@@ -69,3 +69,97 @@ Concluding that the state $j$ must be **null recurrent**.
 
 ---
 ## Problem 2
+### Statement
+Consider the gambler's ruin problem with $p=0.4$ and $N=6$. Starting in state $3$, determine
+- The expected amount of time spent in state $3$ ($m_{3,3}$)
+- The expected number of visits to state $2$ ($m_{3,2}$)
+- The probability of ever visiting state $4$ ($f_{3, 4}$)
+
+### Proof
+Given that this is a Gabler Ruin Problem setting we let $X_{n}$ denote the player's fortune at time $n$, then we have a process $\{ X_{n}, n=0,1,2,\dots \}$ that is a Markov Chain where the transition probabilities are the following:
+$$
+P_{00} = P_{NN} = 1
+$$
+$$
+P_{i, i+1}=0.4 = 1-P_{i, i-1}, \quad i=1, 2, 3,\dots, N-1
+$$
+
+This Markov Chain therefore has 3 classes
+$$
+\underbrace{\{ 0 \}}_{\text{recurrent}}, \quad
+\underbrace{\{ 1, 2, \dots, N-1 \}}_{\text{transitent}}, \quad
+\underbrace{\{ N \}}_{\text{recurrent}}
+$$
+
+Therefore, we can construct a transient state transition matrix given by
+$$
+\mathbf{Q}
+=
+\begin{bmatrix}
+0 & 0.4 & 0 & 0 & 0 \\
+0.6 & 0 & 0.4 & 0 & 0  \\
+0 & 0.6 & 0 & 0.4 & 0  \\
+0 & 0 & 0.6 & 0 & 0.4  \\
+0 & 0 & 0 & 0.6 & 0  \\
+\end{bmatrix}
+$$
+
+The we have to obtain $\mathbf{I - Q}$ which results in
+$$
+\begin{align}
+\mathbf{I - Q}
+& = 
+\begin{bmatrix}
+1 & 0 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 \\
+0 & 0 & 0 & 1 & 0 \\
+0 & 0 & 0 & 0 & 1 \\
+\end{bmatrix}
+- 
+\begin{bmatrix}
+0 & 0.4 & 0 & 0 & 0 \\
+0.6 & 0 & 0.4 & 0 & 0  \\
+0 & 0.6 & 0 & 0.4 & 0  \\
+0 & 0 & 0.6 & 0 & 0.4  \\
+0 & 0 & 0 & 0.6 & 0  \\
+\end{bmatrix}\\
+&= 
+\begin{bmatrix}
+1 & -0.4 & 0 & 0 & 0 \\
+-0.6 & 1 & -0.4 & 0 & 0  \\
+0 & -0.6 & 1 & -0.4 & 0  \\
+0 & 0 & -0.6 & 1 & -0.4  \\
+0 & 0 & 0 & -0.6 & 1  \\
+\end{bmatrix}\\
+\end{align}
+$$
+
+Using the gauss jordan method we can obtain $(\mathbf{I - Q})^{-1}$, which is
+$$
+(\mathbf{I - Q})^{-1}
+=
+\begin{bmatrix}
+\frac{211}{133} & \frac{130}{133} & \frac{4}{7} & \frac{40}{133} & \frac{16}{133} \\[6pt]
+\frac{195}{133} & \frac{325}{133} & \frac{10}{7} & \frac{100}{133} & \frac{40}{133} \\[6pt]
+\frac{9}{7} & \frac{15}{7} & \frac{19}{7} & \frac{10}{7} & \frac{4}{7} \\[6pt]
+\frac{135}{133} & \frac{225}{133} & \frac{15}{7} & \frac{325}{133} & \frac{130}{133} \\[6pt]
+\frac{81}{133} & \frac{135}{133} & \frac{9}{7} & \frac{195}{133} & \frac{211}{133}
+\end{bmatrix}
+$$
+
+Which basically is
+$$
+\mathbf{M} = (\mathbf{I - Q})^{-1}
+$$
+
+Therefore
+1. The expected amount of time spent in state $3$ ($m_{3,3}$) is $\frac{19}{7}\approx 2.71429$ units of time.
+2. The expected number of visits to state $2$ ($m_{3,2}$) is $\frac{15}{7}\approx2.14286$ visits
+3. The probability of ever visiting state $4$ ($f_{3, 4}$). Lets recall that there exists a relationship where $f_{ij} = \frac{m_{ij}}{m_{jj}}$, thus $f_{3,4} = \frac{m_{3,4}}{m_{4,4}}=\frac{10 \cdot 133}{7 \cdot 325}=\frac{38}{65}\approx0.584615$
+
+$$
+\boxed{m_{3,3} = \frac{19}{7}\approx 2.71429, \quad m_{3,2}=\frac{15}{7}\approx2.14286, f_{3,4} =\frac{38}{65}\approx0.584615}
+$$
+
+---
