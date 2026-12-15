@@ -163,3 +163,8 @@ $$
 $$
 
 ---
+## Problem 3
+### Statement
+Consider a branching process. Suppose that $P_{0} > 0$ and $P_{0} +P_{1} < 1$. Prove: $\pi_{0} = 1$ if and only if $\mu \leq 1$, where $\mu = \sum_{j=0}^{\infty} jP_{j}$ is the mean number of offspring produced by each individual.
+
+### Proof
