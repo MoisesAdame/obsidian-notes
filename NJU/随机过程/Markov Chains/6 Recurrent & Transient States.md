@@ -24,8 +24,15 @@ The state $i$ is **recurrent** if $f_{ii}=1$.
 ## Transient State
 The state $i$ is **transient** if $f_{ii}\neq1$.
 
-## Proof: The state $j$ is recurrent iff $\sum_{n=1}^{\infty}P_{jj}^n$.
+## Proof: The state $j$ is recurrent iff $\sum_{n=1}^{\infty}P_{jj}^n=\infty$.
+What being recurrent tells us is that returning to $i$ after whatever hops one wants is possible, that means that
+$$
+P_{jj}^1 = 1, P_{jj}^2 = 1, P_{jj}^3 = 1,\dots
+$$
 
-
+Therefore 
+$$
+\sum_{n=1}^{\infty}P_{jj}^n=\infty
+$$
 
 
