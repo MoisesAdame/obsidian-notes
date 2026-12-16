@@ -168,15 +168,25 @@ $$
 Consider a branching process. Suppose that $P_{0} > 0$ and $P_{0} +P_{1} < 1$. Prove: $\pi_{0} = 1$ if and only if $\mu \leq 1$, where $\mu = \sum_{j=0}^{\infty} jP_{j}$ is the mean number of offspring produced by each individual.
 
 ### Proof
-#### Part 1: Probability Generating Function & Function Convexity
-Given that we know the expected number of offspring produced by every individual in a given generation, that is
+#### Part 0: Laying Ground for the Probability Generating Function
+Since we know that $\pi_{0}$ is the probability of the population going extint, we can apply the **Law of Total Probability** to construct a new expression for $\pi_{0}$, that is
 $$
-\mu = \sum_{j=0}^{\infty} jP_{j}, \quad s \in [0, 1]
+\pi_{0} = \sum_{j=0}^{\infty} P\{ \text{population dies out} | X_{1} = j \}P_{j} 
 $$
 
-We can build our **probability generating function** upon that, where
+Where $P_{j}$, $j\geq0$ is the probability for each individual of producing $j$ new offspring.
+
+Now, the expression above, can be rewritten considering that the population will die out if and only if, each of the $j$ families that was originally started by the members of the first generation dies out. Since we assume that each famility has and independent behavior and given the fact that the probability of any particulare family dying out is $\pi_{0}$, then, we can state that:
 $$
-f(s) = \sum_{j=0}^{\infty} s^j P_{j}
+\pi_{0} = \sum_{j=0}^{\infty} \pi_{0}^jP_{j} 
+$$
+
+As it is clearly visible, this can be generalized into a probability generating function.
+
+#### Part 1: Probability Generating Function & Function Convexity
+We can build our **probability generating function**, where
+$$
+f(s) = \sum_{j=0}^{\infty} s^j P_{j},  \quad f(\pi_{0})=\pi_{0}, \quad s \in [0, 1]
 $$
 
 As we can see, if we obtain the first derivative and then, evaluate it on $s=1$, we get the mean number of ofspring per individual $\mu$, that is
@@ -207,3 +217,34 @@ $$
 Therefore the function $f$ is **strictly convex** in the interval $(0, 1)$.
 
 #### Part 2: Function Behavior
+Given that we know that $f$ is strictly convex in the interval $(0, 1)$, then we can say that ist first derivative $f'$ is always incleasing, which means that for $s \in (0, 1)$ we have the following inequality
+$$
+f'(s) \leq f'(1) = \mu
+$$
+
+Then we have to options: 
+1. $\mu \leq 1$
+2. $\mu>1$
+
+**Option 1: $\mu \leq 1$**
+This option can only happen when $f(s) >s$ for all $s \in (0, 1)$
+
+**Option 2: $\mu > 1$**
+This option can only happen when $f(s) =s$ for some $s \in (0, 1)$
+
+#### Part 3: Conclusion
+Since the moment we obtained the probability generating function we knew that $f(\pi_{0})=\pi_{0}$, thus we can state that
+$$
+\pi_{0} = 1 \iff f'(1) = \mu \leq 1
+$$
+---
+## Problem 4
+### Statement
+Consider an irreducible Markov Chain with transition probabilities $P_{ij}$. If one can find nonnegative numbers $\pi_{i}, i\geq0$, summing to unity, and a transition probability matrix $P^\star = [P^\star_{ij}]$  such that
+$$
+\pi_{i} P_{ij} = \pi_{j} P_{ji}^\star
+$$
+
+prove that $\pi_{i}, i\geq 0$, are also stationary probabilities of the reverse chain.
+
+### Proof
