@@ -3,6 +3,9 @@ tags:
 ---
 Date: 2026-12-15 : 13:28
 ***
+## Plain Words Explanation
+A stationary probability ($\pi_{i}$ or $P_{i}$) is the long-run (when we run infinitely steps our markov chain) time stent at state $i$.
+
 ## Definition
 A probability distribution $\{ \pi_{j} \geq 0\}$ is said to be **stationary** for the Markov Chain if
 $$
