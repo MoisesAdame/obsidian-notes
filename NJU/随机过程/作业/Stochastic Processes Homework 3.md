@@ -279,4 +279,189 @@ P(X_{k}=i_{k}|X_{j}=i_{j} \text{ for all $j\neq k$})
 = P(X_{k}=i_{k}|X_{k-1}=i_{k-1}, X_{k+1}=i_{k+1})
 $$
 
-###  Proof
+### Proof
+We know that the set $\{ X_{j}=i_{j} \text{ for all } j\neq k\}$ can be rewritten as
+$$
+\{ X_{j}=i_{j} \text{ for all } j\neq k\} = \{ X_{j}=i_{j} \text{ for all } j< k\} \cup \{ X_{j}=i_{j} \text{ for all } j > k\}
+$$
+
+Therefore, let
+$$
+m_{k} = \{ X_{j}=i_{j} \text{ for all } j< k\}, \quad M_{k} = \{ X_{j}=i_{j} \text{ for all } j > k\}
+$$
+
+Additionally, will rewrite $X_{k}=i_{k} = K$, therefore, we get that
+$$
+P(X_{k}=i_{k}|X_{j}=i_{j} \text{ for all } j\neq k) = P(K | m_{k}, M_{k})
+$$
+
+By the definition of conditional probability
+$$
+P(K | m_{k}, M_{k}) = \frac{P(K, m_{k}, M_{k})}{P(m_{k}, M_{k})}
+$$
+
+Now, by the markov property, we know that
+$$
+P(M_{k} | K, m_{k}) = P(M_{k} | K) = P(M_{k} | K, K-1)
+$$
+
+Which implies that
+$$
+P(M_{k}, K, m_{k}) = P(M_{k} | K)P(K, m_{k}) 
+$$
+
+Since $P(K|K-1)=P(K|m_{k})$, then we can say
+$$
+P(K|K-1)=P(K|m_{k})=\frac{P(K, m_{k})}{P(m_{k})} \frac{P(m_{k}, K-1)}{P(m_{k}, K-1)}=P(K-1|m_{k})\frac{P(K, m_{k})}{P(m_{k}, K-1)}
+$$
+
+Thus
+$$
+P(K, m_{k}) = P(K|K-1)P(m_{k}, K-1)
+$$
+
+Which plgging in in $P(M_{k}, K, m_{k}) = P(M_{k} | K)P(K, m_{k})$, results in
+$$
+P(M_{k}, K, m_{k}) = P(M_{k} | K)P(K|K-1)P(m_{k}, K-1)
+$$
+
+Therefore, we get
+$$
+P(K | m_{k}, M_{k}) = \frac{P(K, m_{k}, M_{k})}{P(m_{k}, M_{k})}=\frac{P(M_{k} | K)P(K|K-1)P(m_{k}, K-1)}{P(m_{k}, M_{k})}
+$$
+
+
+
+
+
+
+Now expand the denominator $P(m_k, M_k)$ by conditioning on $X_k$:
+$$
+P(m_k, M_k) = \sum_x P(m_k, M_k, X_k = x)
+$$
+
+Applying the exact same factorization to each term
+$$
+P(m_k, M_k, X_k = x) = P(M_k \mid X_k = x)P(X_k = x \mid K-1)P(m_k, K-1)
+$$
+
+Therefore
+$$
+P(m_k, M_k) = P(m_k, K-1) \sum_x P(M_k \mid X_k = x)\,P(X_k = x \mid K-1)
+$$
+
+Substituting numerator and denominator into the conditional probability, the common factor $P(m_k, X_{k-1}=i_{k-1})$ cancels:
+$$
+P(K \mid m_k, M_k) = \frac{P(M_k \mid K)\,P(K \mid K-1)}{\sum_x P(M_k \mid X_k = x)\,P(X_k = x \mid K-1)}
+$$
+
+Finally, by the Markov property, the future event $M_k = \{X_j = i_j \text{ for all } j > k\}$ depends on $X_k$ only through $X_{k+1}=i_{k+1}$:
+$$
+P(M_k \mid X_k = x) = P(X_{k+1}=i_{k+1} \mid X_k = x)\,P(M_k' \mid X_{k+1}=i_{k+1}),
+$$
+
+where $M_k' = \{X_j = i_j \text{ for all } j > k+1\}$. The factor $P(M_k' \mid X_{k+1}=i_{k+1})$ is independent of $x$, so it cancels from numerator and denominator. Writing $P_{ab} = P(X_{n+1}=b \mid X_n=a)$ and $K = \{X_k = i_k\}$, we obtain
+$$
+P(X_k = i_k \mid m_k, M_k) = \frac{P_{i_{k-1}i_k}\,P_{i_k i_{k+1}}}{\sum_x P_{i_{k-1}x}\,P_{x i_{k+1}}},
+$$
+
+which is precisely the conditional probability given only the two neighbors:
+$$
+P(X_k = i_k \mid X_{k-1}=i_{k-1}, X_{k+1}=i_{k+1}) = \frac{P(X_k = i_k, X_{k+1}=i_{k+1} \mid X_{k-1}=i_{k-1})}{P(X_{k+1}=i_{k+1} \mid X_{k-1}=i_{k-1})} = \frac{P_{i_{k-1}i_k}P_{i_k i_{k+1}}}{\sum_x P_{i_{k-1}x}P_{x i_{k+1}}}.
+$$
+
+Thus
+$$
+P(X_k = i_k \mid X_j = i_j \text{ for all } j \neq k) = P(X_k = i_k \mid X_{k-1}=i_{k-1}, X_{k+1}=i_{k+1}),
+$$
+
+
+
+
+
+
+We know that the set $\{X_j = i_j \text{ for all } j \neq k\}$ can be rewritten as
+$$
+\{X_j = i_j \text{ for all } j \neq k\} = \{X_j = i_j \text{ for all } j < k\} \cap \{X_j = i_j \text{ for all } j > k\}
+$$
+
+Therefore, let
+$$
+m_k = \{X_j = i_j \text{ for all } j < k\}, \quad M_k = \{X_j = i_j \text{ for all } j > k\}
+$$
+
+Additionally, we rewrite $\{X_k = i_k\} = K$, therefore, we get that
+$$
+P(X_k = i_k \mid X_j = i_j \text{ for all } j \neq k) = P(K \mid m_k, M_k)
+$$
+
+By the definition of conditional probability,
+$$
+P(K \mid m_k, M_k) = \frac{P(K, m_k, M_k)}{P(m_k, M_k)}
+$$
+
+Now, by the Markov property, we know that
+$$
+P(M_k \mid K, m_k) = P(M_k \mid K) = P(M_k \mid K, K-1)
+$$
+
+Which implies that
+$$
+P(M_k, K, m_k) = P(M_k \mid K)\,P(K, m_k)
+$$
+
+Since $P(K \mid K-1) = P(K \mid m_k)$, we can factor $P(K, m_k)$ as
+$$
+P(K, m_k) = P(K \mid K-1)\,P(m_k, K-1)
+$$
+
+Thus
+$$
+P(M_k, K, m_k) = P(M_k \mid K)\,P(K \mid K-1)\,P(m_k, K-1)
+$$
+
+Therefore, we get
+$$
+\begin{align}
+P(K \mid m_k, M_k) 
+& = \frac{P(K, m_k, M_k)}{P(m_k, M_k)} \\
+& = \frac{P(M_k \mid K)\,P(K \mid X_{k-1}=i_{k-1})\,P(m_k, X_{k-1}=i_{k-1})}{P(m_k, M_k)}
+\end{align}
+$$
+
+Now, expanding the denominator $P(m_k, M_k)$ by conditioning on $X_k$,
+$$
+P(m_k, M_k) = \sum_i P(m_k, M_k, X_k = i)
+$$
+
+Applying the same factorization to each term in the sum,
+$$
+P(m_k, M_k) = P(m_k, K-1) \sum_i P(M_k \mid X_k = i)\,P(X_k = i \mid K-1)
+$$
+
+Substituting this back into the conditional probability, the common factor $P(m_k, K-1)$ cancels out:
+$$
+P(K \mid m_k, M_k) = \frac{P(M_k \mid K)\,P(K \mid K-1)}{\sum_i P(M_k \mid X_k = i)\,P(X_k = i \mid K-1)}
+$$
+
+Finally, by the Markov property, $M_k$ depends on $X_k$ only through $X_{k+1}=i_{k+1}$, so
+$$
+P(M_k \mid X_k = x) = P(M_k \mid K+1)\,P(K+1 \mid X_k = x)
+$$
+
+The factor $P(M_k \mid K+1)$ cancels between numerator and denominator, leaving
+$$
+\begin{align}
+P(K \mid m_k, M_k) 
+&= \frac{P(K+1 \mid K)\,P(X_k = i_k \mid K-1)}{\sum_i P(K+1 \mid X_k = i)\,P(X_k = i \mid K-1)} \\
+&= \frac{P(X_{k+1}=i_{k+1}, X_k = i_k \mid X_{k-1}=i_{k-1})}{\sum_i P(X_{k+1}=i_{k+1}, X_k = i \mid X_{k-1}=i_{k-1})} \\
+&= \frac{P(X_{k+1}=i_{k+1}, X_k = i_k \mid X_{k-1}=i_{k-1})}{P(X_{k+1}=i_{k+1} \mid X_{k-1}=i_{k-1})} \\
+&= P(X_k = i_k \mid X_{k-1}=i_{k-1}, X_{k+1}=i_{k+1})
+\end{align}
+$$
+
+
+Thus,
+$$
+P(X_k = i_k \mid X_j = i_j \text{ for all } j \neq k) = P(X_k = i_k \mid X_{k-1}=i_{k-1}, X_{k+1}=i_{k+1}).
+$$
