@@ -270,3 +270,11 @@ $$
 
 Resulting exactly in the estationarity equation for the reversed chain $P^\star$.
 
+---
+## Problem 5
+### Statement
+For a Markov Chain $\{ X_{n}, n \geq 0 \}$, show that
+$$
+P(X_{k}=i_{k}|X_{j}=i_{j} \text{ for all $j\neq k$})
+= P(X_{k}i_{k}|X_{k-1}=i_{k-1}, X_{k+1}=i_{k+1})
+$$
