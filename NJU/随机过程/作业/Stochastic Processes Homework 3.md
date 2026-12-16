@@ -248,3 +248,25 @@ $$
 prove that $\pi_{i}, i\geq 0$, are also stationary probabilities of the reverse chain.
 
 ### Proof
+Given the stationarity condition
+$$
+\pi_{i} P_{ij} = \pi_{j} P_{ji}^\star
+$$
+
+We can perform the summation over $j$ such that
+$$
+\sum_{j=0}^{\infty} \pi_{j} P_{ji}^\star = \sum_{j=0}^{\infty}\pi_{i} P_{ij}
+$$
+
+On the right hand side, we can pull out the $\pi_{i}$ since it acts as a constant
+$$
+\sum_{j=0}^{\infty} \pi_{j} P_{ji}^\star = \pi_{i} \sum_{j=0}^{\infty}P_{ij}
+$$
+
+Since $i$ stays fixed and the summation runs over all $j$, and due to the fact that $\mathbf{P}$ is a transition matrix, all the rows must add up to one, therefore
+$$
+\sum_{j=0}^{\infty} \pi_{j} P_{ji}^\star = \pi_{i} \cdot 1 = \pi_{i}
+$$
+
+Resulting exactly in the estationarity equation for the reversed chain $P^\star$.
+
