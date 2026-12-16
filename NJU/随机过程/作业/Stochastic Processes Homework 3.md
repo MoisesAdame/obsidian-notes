@@ -159,7 +159,7 @@ Therefore
 3. The probability of ever visiting state $4$ ($f_{3, 4}$). Lets recall that there exists a relationship where $f_{ij} = \frac{m_{ij}}{m_{jj}}$, thus $f_{3,4} = \frac{m_{3,4}}{m_{4,4}}=\frac{10 \cdot 133}{7 \cdot 325}=\frac{38}{65}\approx0.584615$
 
 $$
-\boxed{m_{3,3} = \frac{19}{7}\approx 2.71429, \quad m_{3,2}=\frac{15}{7}\approx2.14286, f_{3,4} =\frac{38}{65}\approx0.584615}
+\boxed{m_{3,3} = \frac{19}{7}\approx 2.71429, \quad m_{3,2}=\frac{15}{7}\approx2.14286, \quad f_{3,4} =\frac{38}{65}\approx0.584615}
 $$
 
 ---
@@ -168,3 +168,42 @@ $$
 Consider a branching process. Suppose that $P_{0} > 0$ and $P_{0} +P_{1} < 1$. Prove: $\pi_{0} = 1$ if and only if $\mu \leq 1$, where $\mu = \sum_{j=0}^{\infty} jP_{j}$ is the mean number of offspring produced by each individual.
 
 ### Proof
+#### Part 1: Probability Generating Function & Function Convexity
+Given that we know the expected number of offspring produced by every individual in a given generation, that is
+$$
+\mu = \sum_{j=0}^{\infty} jP_{j}, \quad s \in [0, 1]
+$$
+
+We can build our **probability generating function** upon that, where
+$$
+f(s) = \sum_{j=0}^{\infty} s^j P_{j}
+$$
+
+As we can see, if we obtain the first derivative and then, evaluate it on $s=1$, we get the mean number of ofspring per individual $\mu$, that is
+$$
+f'(s) = \sum_{j=0}^{\infty} j s^{j-1}P_{j}, \quad f'(1) = \sum_{j=0}^{\infty} j P_{j} = \mu
+$$
+
+Now, in order to properly analyze the convexity of this probability generating function, we obtain its second derivative
+$$
+f''(s) = \sum_{j=0}^{\infty} j (j-1)s^{j-2}P_{j}
+$$
+
+If we expand the sum, this function would look as follows
+$$
+f''(s) =  0 (-1)s^{-2}P_{0} + 1 (0)s^{-1}P_{1} + 2 (1)s^{0}P_{2} + 3 (2)s^{1}P_{3} + \cdots
+$$
+
+Which can be seen as
+$$
+f''(s) = 2 (1)s^{0}P_{2} + 3 (2)s^{1}P_{3} + 4 (3)s^{2}P_{4}+ 5 (4)s^{3}P_{5}+\cdots
+$$
+
+Since all of the coeficients are positive, then, we can say that 
+$$
+s \in (0, 1) \quad f''(s) > 0
+$$
+
+Therefore the function $f$ is **strictly convex** in the interval $(0, 1)$.
+
+#### Part 2: Function Behavior
