@@ -465,3 +465,11 @@ Thus,
 $$
 P(X_k = i_k \mid X_j = i_j \text{ for all } j \neq k) = P(X_k = i_k \mid X_{k-1}=i_{k-1}, X_{k+1}=i_{k+1}).
 $$
+
+
+
+
+
+$$
+P(X_{n}|X_{n-1}, X_{n-2}, \dots, X_{n+1}, X_{n+2},\dots)
+$$
