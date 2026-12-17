@@ -301,14 +301,34 @@ $$
 P(A | B, C) = \frac{P(A, B, C)}{P(B, C)} \cdot \frac{P(B)}{P(B)} = \frac{P(A, C|B)}{P(C|B)}
 $$
 
-
-
 Applying $P(A | B, C) = \frac{P(A, C|B)}{P(C|B)}$, we get
 $$
-P(K| S_{k+1}^\infty, S_{-\infty}^{k-1}) = \frac{P(K, S_{-\infty}^{-1} | S_{1}^\infty)}{P(S_{-\infty}^{-1} | S_{1}^\infty)}
+P(K| S_{-\infty}^{k-1}, S_{k+1}^\infty) = \frac{P(K, S_{k+1}^\infty | S_{-\infty}^{k-1})}{P(S_{k+1}^\infty | S_{-\infty}^{k-1})}
 $$
 
 By the law of **Total Probability**, the denominator can be rewritten as
 $$
-P(K| S_{1}^\infty, S_{-\infty}^{-1}) = \frac{P(K, S_{-\infty}^{-1} | S_{1}^\infty)}{\sum_{i}P(S_{-\infty}^{-1}, X_{k}=i | S_{1}^\infty)}
+P(K| S_{-\infty}^{k-1}, S_{k+1}^\infty) = \frac{P(K, S_{k+1}^\infty | S_{-\infty}^{k-1})}{\sum_{i}P(S_{k+1}^\infty, X_{k}=i | S_{-\infty}^{k-1})}
 $$
+
+By the Markov Chain Property we can rewrite this as
+$$
+P(K| S_{-\infty}^{k-1}, S_{k+1}^\infty) 
+= \frac{P(S_{k+2}^{\infty}|K+1)P(K+1|K)P(K|K-1)P(K-1|S_{-\infty}^{k-2})}{\sum_{i} P(S_{k+2}^\infty|K+1)P(X_{k}=i | K-1)P(K-1 | S_{-\infty}^{k-2})}
+$$
+
+Therefore, cancelling $P(K-1|S_{-\infty}^{k-2})$, we get
+$$
+P(K| S_{-\infty}^{k-1}, S_{k+1}^\infty) 
+= \frac{P(K+1|K)P(K|K-1)}{\sum_{i} P(X_{k}=i | K-1)}
+$$
+
+The sum
+$$
+\begin{align}
+\sum_{i} P(X_{k}=i | K-1) 
+& =  \cdots + P(X_{k-2}=i_{k-1} | K-1) + P(X_{k}=i_{k-1} | K-1) +  P(X_{k}=i_{k} | K-1) + P(X_{k}=i_{k+1} | K-1) + P(X_{k}=i_{k+2} | K-1) + \cdots  \\
+& =  \cdots + P(X_{k-2}=i_{k-2} | K-1) + 1 +  P(X_{k}=i_{k} | K-1) + P(X_{k+1}=i_{k+1} | K-1) + P(X_{k+2}=i_{k+2} | K-1) + \cdots 
+\end{align}
+$$
+
