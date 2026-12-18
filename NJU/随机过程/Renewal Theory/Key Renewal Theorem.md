@@ -54,7 +54,7 @@ $$
 \end{align}
 $$
 
-By Wald's Equation listed here [[Stopping Time]], we get:
+By Wald's Equation listed here [[NJU/随机过程/Renewal Theory/Stopping Time]], we get:
 $$
 \begin{align}
 \mathbb{E}[N(t) + 1]\mathbb{E}[X]=\mathbb{E}[t+Y(t)] \\

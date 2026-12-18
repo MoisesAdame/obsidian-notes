@@ -63,10 +63,10 @@ $$
 Additionally, $N(t) \to \infty$, when $t\to \infty$.
 
 ## Stopping Time 
-Related notes: [[Stopping Time]]
+Related notes: [[NJU/随机过程/Renewal Theory/Stopping Time]]
 
 ## Proof of Elementary Renewal Theorem
-Given the corollary from [[Stopping Time]], we know that
+Given the corollary from [[NJU/随机过程/Renewal Theory/Stopping Time]], we know that
 $$
 \mathbb{E}[S_{N(t) + 1}] = \mathbb{E}[X] \mathbb{E}[N(t) + 1]
 $$
