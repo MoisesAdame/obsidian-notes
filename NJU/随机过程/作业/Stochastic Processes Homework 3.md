@@ -379,4 +379,46 @@ $$
 Please give an instance of using a Markov chain in an AI-related scenario, and introduce it in detail
 
 ### Markov Chains in Time Series Forecasting
+#### 1 Introduction
+As we have studied so far, Markov Chains have the ability to model a sequence of discrete random variables where the probability of the future random variables given the probability of the current random variable as well as past random variables is the same as the probability of the future random variables given the probability of the current random variable, that is the Standard Markov Chain. 
+
+The capability of capturing temporal dependence, without requiering a complete history of the process makes the use of Markov Chains as a natural fit for the forecasting chore in the time series analyisis framework.
+
+If the analyzed time series is previously treated so that it is discretized into a finite set of states, then the Markov Property is satisfied, which allows us to execute the forecastig chore by simply estimating conditional distributions and then propagating them forward.
+
+#### 2 Approach
+#### 2.1 Higher Order Markov Chains
+Up to this time, we have only studied *Standard Markov Chains*, in this chains, the probability of future states given past states is the same as the probability of future states the current event, namely:
+$$
+P\{ X_{n+1} = j | X_{n} = i, X_{n-1}=i_{n-1}, \dots, X_{0}=i_{0} \}
+=  P\{ X_{n+1} = j | X_{n} = i\}
+$$
+
+Given this behavior it is very difficult to express complex time dependent relationships between the states as metioned by \[1\], that is why a better option is the use of *Higher Order Markov Chains*. This type of Markov Chains have the capability of modelling more complex time dependent behavior between states due to their construction, namely a $m$-order Markov Chain has the following property:
+$$
+P\{ X_{n+1} = j | X_{n} = i, X_{n-1}=i_{n-1}, \dots, X_{0}=i_{0} \}
+=  P\{ X_{n+1} = j | X_{n} = i, X_{n-1}=i_{n-1}, \dots, X_{n-m}=i_{n-m}\}
+$$
+
+#### 2.2 Ensemble Forecasting
+Going further, we can propose the use of ensemble methods, given the fact that the use of this techniques can leverage a number of different predictive models (in our case, different order Markov Chains) which can improve the models *accuracy* and *robustness* as stated by \[2\].
+
+The proposed trade of would look as follows
+
+
+
+#### 2.3 Point Forecast Rules (Once that we have the probabilities of each state, describe how to get the forecast)
+
+
+####  3 Conclussion
+
+#### 4 References
+\[1\] E. E. Belousova and A. Rakitskiy, "Ensemble Method Based on Markov Models for Time Series Forecasting," 2025 IEEE Ural-Siberian Conference on Biomedical Engineering, Radioelectronics and Information Technology (USBEREIT), Yekaterinburg, Russian Federation, 2025, pp. 130-133, doi: 10.1109/USBEREIT65494.2025.11054151
+
+\[2\] E. E. Belousova and A. Rakitskiy, "Ensemble Method Based on Markov Models for Time Series Forecasting," 2025 IEEE Ural-Siberian Conference on Biomedical Engineering, Radioelectronics and Information Technology (USBEREIT), Yekaterinburg, Russian Federation, 2025, pp. 130-133, doi: 10.1109/USBEREIT65494.2025.11054151
+
+
+
+
+
 
