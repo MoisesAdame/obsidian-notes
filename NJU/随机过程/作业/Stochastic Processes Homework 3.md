@@ -287,7 +287,7 @@ $$
 
 Also
 $$
-K = \{ X_{k}=i_{k} \}, \quad K-1 = \{ X_{k-1}=i_{k-1} \},
+K = \{ X_{k}=i_{k} \}, \quad K-1 = \{ X_{k-1}=i_{k-1} \}
 $$
 
 Therefore
@@ -314,21 +314,68 @@ $$
 By the Markov Chain Property we can rewrite this as
 $$
 P(K| S_{-\infty}^{k-1}, S_{k+1}^\infty) 
-= \frac{P(S_{k+2}^{\infty}|K+1)P(K+1|K)P(K|K-1)P(K-1|S_{-\infty}^{k-2})}{\sum_{i} P(S_{k+2}^\infty|K+1)P(X_{k}=i | K-1)P(K-1 | S_{-\infty}^{k-2})}
+= \frac{P(S_{k+2}^{\infty}|K+1)P(K+1|K)P(K|K-1)P(K-1|S_{-\infty}^{k-2})}{\sum_{i} P(S_{k+2}^\infty|K+1)P(K+1 | X_{k}=i)P(X_{k}=i | K-1)P(K-1 | S_{-\infty}^{k-2})}
 $$
 
-Therefore, cancelling $P(K-1|S_{-\infty}^{k-2})$, we get
+Therefore, cancelling $P(K-1|S_{-\infty}^{k-2})$ and $P(S_{k+2}^{\infty}|K+1)$, we get
 $$
 P(K| S_{-\infty}^{k-1}, S_{k+1}^\infty) 
-= \frac{P(K+1|K)P(K|K-1)}{\sum_{i} P(X_{k}=i | K-1)}
+= \frac{P(K+1|K)P(K|K-1)}{\sum_{i} P(K+1 | X_{k}=i)P(X_{k}=i | K-1)}
 $$
 
-The sum
+By the **Law of Total Probability**
+$$
+\sum_{i} P(K+1 | X_{k}=i)P(X_{k}=i | K-1) = P(K+1  | K-1)
+$$
+
+Therefore
+$$
+P(K| S_{-\infty}^{k-1}, S_{k+1}^\infty) 
+= \frac{P(K+1|K)P(K|K-1)}{P(K+1  | K-1)}
+$$
+
+Applying Bayes Rule we get
 $$
 \begin{align}
-\sum_{i} P(X_{k}=i | K-1) 
-& =  \cdots + P(X_{k-2}=i_{k-1} | K-1) + P(X_{k}=i_{k-1} | K-1) +  P(X_{k}=i_{k} | K-1) + P(X_{k}=i_{k+1} | K-1) + P(X_{k}=i_{k+2} | K-1) + \cdots  \\
-& =  \cdots + P(X_{k-2}=i_{k-2} | K-1) + 1 +  P(X_{k}=i_{k} | K-1) + P(X_{k+1}=i_{k+1} | K-1) + P(X_{k+2}=i_{k+2} | K-1) + \cdots 
+P(K| S_{-\infty}^{k-1}, S_{k+1}^\infty) 
+& = \frac{P(K+1, K)}{P(K)} \frac{P(K, K-1)}{P(K-1)} \frac{P(K-1)}{P(K+1, K-1)} \\
+& = \frac{P(K+1, K)P(K, K-1)}{P(K)P(K+1, K-1)}
 \end{align}
 $$
 
+Uinsg the Markov's Property, we know that
+$$
+P(K+1 | K, K-1) = P(K+1 | K)
+$$
+
+This implies that
+$$
+\frac{P(K+1 K, K-1)}{P(K, K-1)} = \frac{P(K+1, K)}{P(K)}
+$$
+
+Rearranging, we get
+$$
+P(K+1 K, K-1) = \frac{P(K+1, K)P(K, K-1)}{P(K)}
+$$
+
+Therefore, goig back to the main equation, we cay say that
+$$
+\begin{align}
+P(K| S_{-\infty}^{k-1}, S_{k+1}^\infty) 
+& = \frac{P(K+1, K)P(K, K-1)}{P(K)P(K+1, K-1)} \\
+& = \frac{P(K+1, K, K-1)}{P(K+1, K-1)} \\
+& = P(K | K+1, K-1)
+\end{align}
+$$
+
+Rewriting with the original notation, we get
+$$
+P(X_{k} = i_{k}| X_{j}=i_{j} \text{ for all $j\neq k$}) 
+= P(X_{k} = i_{k} | X_{k+1} = i_{k+1}, X_{k-1} = i_{k-1})
+$$
+---
+## Problem 6
+### Statement
+Please give an instance of using a Markov chain in an AI-related scenario, and introduce it in detail
+
+### Proof
