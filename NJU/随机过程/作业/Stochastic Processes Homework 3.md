@@ -396,29 +396,67 @@ $$
 
 Given this behavior it is very difficult to express complex time dependent relationships between the states as metioned by \[1\], that is why a better option is the use of *Higher Order Markov Chains*. This type of Markov Chains have the capability of modelling more complex time dependent behavior between states due to their construction, namely a $m$-order Markov Chain has the following property:
 $$
-P\{ X_{n+1} = j | X_{n} = i, X_{n-1}=i_{n-1}, \dots, X_{0}=i_{0} \}
+\begin{align}
+P\{ X_{n+1} = j | X_{n} = i, X_{n-1}=i_{n-1}, \dots, X_{0}=i_{0} \}\\
 =  P\{ X_{n+1} = j | X_{n} = i, X_{n-1}=i_{n-1}, \dots, X_{n-m}=i_{n-m}\}
+\end{align}
 $$
 
 #### 2.2 Ensemble Forecasting
 Going further, we can propose the use of ensemble methods, given the fact that the use of this techniques can leverage a number of different predictive models (in our case, different order Markov Chains) which can improve the models *accuracy* and *robustness* as stated by \[2\].
 
-The proposed trade of would look as follows
+The proposed ensemble would look as follows
+$$
+P(X_{n+1} = j | \text{ history }) = \sum_{i=0}^{m} \alpha_{i} P(X_{n+1} = j | X_{n} = i, X_{n-1}=i_{n-1}, \dots, X_{n-i}=i_{n-i} )
+$$
 
+Where $\alpha_{i}\geq 0$ and $\sum_{i}\alpha_{i} = 1$. Due to the fact that this model relies on Markov Chains of different orders, the weaknesses of each individual one is compensated by the others, leading to a ensemble forecasting behavior which improves the model's robustness to noise and outliers, while at the same time generalizes better than any single member.
 
+Of course, proposing this arises a new problem, whose stem is in the question of: How to calculate the weights? This problem can be approached in many ways, here we propose a few of them:
 
-#### 2.3 Point Forecast Rules (Once that we have the probabilities of each state, describe how to get the forecast)
+##### 2.2.1 Regularized Least Squares
+Find the weights that best reproduce the observed next states, but adding a penalty, which should help in order to keep them small and stable, therefore:
+$$
+\text{min}_{w} \left \{ \sum_{t} \left( y_{t} - \sum_{i} w_{i}P_{i}(t) \right)^2 + \lambda||w||^2\right \}
+$$
 
+where $P_{i}(s)$ is the chain $i$'s probability for state $s$.
+
+##### 2.2.2 Bayesian Model Averaging
+Initially let all the weights be equal, then after each observation, multiply each weight by how well that chain predicted it, and then normalize:
+$$
+w_{i} \leftarrow w_{i} P_{i}(s_{t})
+$$
+
+##### 2.2.3 Error Inverse Weights
+Give each cheain weight inversely proportional to its recent error, that prompts that more accurate chains have higher weights, that is:
+$$
+w_{i} \propto \frac{1}{\text{error}_{i}}
+$$
+
+#### 2.3 Point Forecast Rule
+As it is evident, the ensemble only returns a distribution over the states, that is $p(s) = P(X_{n+1} = s | \text{ history })$, therefore in order to get a point forecast we could use different point forecast rules depending on the use case, for exaple:
+
+##### 2.3.1 Most probable state
+$$
+\hat{s} = \text{arg max}_{s} p(s)
+$$
+- **When to use?** When the forecast is a class label or you need a single discrete decision.
+- **Trade-Offs:** Ignores the shape of the distribution and does not return a numeric value.
+
+##### 2.3.2 Expected Value
+Give each state $s$ a numeric representative $v(s)$ and take
+$$
+\hat{y} = \sum_{s} p(s)v(s)
+$$
+
+- **When to use?** When you need a numeric forecast and the state values are ordered
+- **Trade-Offs:** Sometimes the result can be a state that is not realizable
 
 ####  3 Conclussion
+As we can see, Markov Chains provide a probabilistic framework for time-series once the series is discretized into different states. The use of higher order markov chains can enrich the model allowing the chains to describe more complex temporal relationships existing inside the data, aditionally, we can make our models more robust via ensembling, allowing us to leverage different order chain's distributions in one single model. Of course, the choice of a weighting schem, such as regularized least squares, bayesian model averaging or error inverse weights controls how members are combined. Finally, the resulting state probabilities are converted into a usable forecast through a decision rule (MAP or mean), with the rule chosen to match the target type and the loss function of the application.
 
 #### 4 References
 \[1\] E. E. Belousova and A. Rakitskiy, "Ensemble Method Based on Markov Models for Time Series Forecasting," 2025 IEEE Ural-Siberian Conference on Biomedical Engineering, Radioelectronics and Information Technology (USBEREIT), Yekaterinburg, Russian Federation, 2025, pp. 130-133, doi: 10.1109/USBEREIT65494.2025.11054151
 
-\[2\] E. E. Belousova and A. Rakitskiy, "Ensemble Method Based on Markov Models for Time Series Forecasting," 2025 IEEE Ural-Siberian Conference on Biomedical Engineering, Radioelectronics and Information Technology (USBEREIT), Yekaterinburg, Russian Federation, 2025, pp. 130-133, doi: 10.1109/USBEREIT65494.2025.11054151
-
-
-
-
-
-
+\[2\] L. Boussioux, H. Mao and D. Bertsimais, "Ensemble Modeling for Time Series Forecasting: an Adaptive Robust Optimization Approach" NeurIPS 2026, 2026, pp. 1-27, doi: 10.48550/arXiv.2304.04308
