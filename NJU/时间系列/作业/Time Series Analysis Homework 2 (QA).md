@@ -33,6 +33,7 @@ Assume $|\theta| < 1$ and that the infinite observation history through time $t$
 
 #### Solution
 
+
 ## Question 3
 #### Statement
 Under the same assumptions, derive the $h$-step best linear forecast in terms of $Y_t$ and $\varepsilon_t$. Express its error as a sum of future innovations and derive the error variance $V_h$ for every $h \ge 1$, including its limit as $h \to \infty$. Simplify the forecast and $V_h$ using the parameter estimates from Question 1.
