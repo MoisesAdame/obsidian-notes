@@ -42,15 +42,207 @@ FlowState-r1.1 在某些频率/领域切片上可能比预期更强，但在 cou
 **H9（profile 与冻结 OOD 适配）**
 在 OOD 数据上，ood_mode=profile 的路由（meta_fusion、disagree_regime、RAES-V 重画像）在 SQL Skill 上通常会优于冻结状态路由（TimeRouter），但会产生可测量的 profile/adapt 成本。
 
+## 2. 基准测试与实验设置
+### 2.1 course60：任务构成与数据划分
+**定义**：course60 是为本实验构建的包含 60 项任务的评估集：取自 GIFT-Eval、FEV、TIME 各 20 项，各对应一个任务族。该集合用于统一对比 60 项任务，并非复现这三个数据集的官方排行榜结果。
+
+**均衡性**：任务均匀分布在 5 个频率分组（每组 12 个：次小时级、小时级、日级、周级、月及以上），同时覆盖多个业务领域（能源 9 项、自然 9 项、移动出行 8 项、云服务 8 项、医疗 8 项、零售 8 项、经济 8 项、工业 2 项）。
+
+**规模**：共 1669 个实体、2219 条目标序列、10136 个样本（1669 个交叉验证样本 + 4550 个轮廓样本 + 3917 个测试样本）。每项任务最多包含 64 条目标序列；多变量实体完整保留。其中 24 项任务达到该上限，21 项为单实体任务，26 项为多目标任务。实体选取依据 `sha256("42:{family}:{id}")`。官方预测时域范围为 3～288 步（中位数 15）。模型上下文长度取 `min(cutoff, 1024)`；有 30 项任务至少存在一个样本达到 1024 的上下文上限。
+
+**数据划分**：“测试窗口 3”指每个实体最多使用 3 个官方测试起点，每个起点仍采用官方规定的预测时域。实际数量：1027 个实体含 3 个起点，194 个含 2 个，448 个含 1 个。轮廓集、交叉验证集的起点严格位于第一个测试起点之前（尝试 `first_test − 4h/−3h/−2h/−1h`；第一个有效样本为交叉验证样本，其余最多 3 个为轮廓样本）。每个选中实体恰好有 1 个交叉验证样本；轮廓样本数量分布：3 个（1419 个实体）、2 个（43 个）、1 个（207 个）。有 5 项任务仅缩短轮廓集预测时域，不改动测试时域：`fev__australian_tourism`、`fev__ercot_1M`、`fev__m5_1M`、`fev__restaurant`、`fev__world_tourism`。全部 60 项任务与所有专家模型共用这套预处理划分。TimeRouter 的 5 折分组交叉验证仅用于路由模型训练，不用于数据划分。
+
+### 2.2 预测目标与协变量
+**预测目标**：每项任务有固定的目标列表。单变量任务预测单列；多变量任务将全部目标作为同一实体的通道联合预测，按各目标单独评估，再在样本内取平均。64 的上限统计的是目标序列数量。多目标任务示例：`fev__boomlet_1855`（52 个）、`fev__jena_weather_D`（21 个）、`gift__ett1_W`（7 个）。
+
+**协变量**：60 项任务中有 18 项在预处理后包含协变量（权威来源：`prepared/course60/index.json` → `covariate_names`；配置文件 `configs/course60.json` 中的 `covariate_count` 字段信息不全，不可采信）。日历、节假日特征不会自动添加；已知未来协变量仅来自数据源本身定义。
+
+- **已知未来协变量**：`fev__epf_be`、`fev__favorita_stores_1W`、`fev__m5_1M`、`fev__rohlik_sales_1D`、`fev__rossmann_1W`、`fev__solar_with_weather_1H`
+- **历史观测协变量**：FEV（favorita 油价、fred 宏观指标、gvar、kdd 风机传感器、rohlik 可售状态、rossmann 顾客量、太阳辐照度/云量、ukcovid）；GIFT 的 `past_feat_dynamic_real*`（M_DENSE、bitbrains、bizitobs）
+- **静态协变量**：favorita、m5、redset、restaurant、rohlik、rossmann
+- **TIME 任务**：预处理样本不含协变量
+
+各专家模型对协变量的使用方式：
+
+|模型|历史协变量|已知未来协变量|静态协变量|备注|
+|---|---|---|---|---|
+|chronos2|是|是|不使用|`cross_learning=False`|
+|timesfm25|不使用|是（XReg）|是（XReg）|仅历史输入被舍弃|
+|timestral|是|是|不使用|数值 + 类别特征|
+|t0gamma|是|是|不使用|—|
+|flowstate_r1|不使用|不使用|不使用|单变量，按通道独立预测|
+
+### 2.3 指标定义
+**主排序指标**：SQL Skill（越高越好；SeasonalNaive 基准为 0）。
+
+**SQL**：对于分位数（$q{0.1},\dots,q{0.9}$），弹球损失为 $2\max(\tau(y-q),(\tau-1)(y-q))$。SQL 在 9 个分位数与预测步上取平均，再除以历史季节尺度。点预测取 0.5 分位数。尺度为有效历史上季节绝对差均值，季节性遵循任务 / GluonTS 约定。
+
+**SeasonalNaive** 基准使用 StatsForecast 的 SeasonalNaive 在本地计算（残差区间 20/40/60/80），不使用官方排行榜分数。
+
+60 项任务 SQL 值上的 SQL Skill： $$ \mathrm{SQL_Skill}=1-\exp\bigl(\mathrm{mean}(\log(\mathrm{clip}(\mathrm{SQL}/\mathrm{SQL}_{\mathrm{SeasonalNaive}},0.01,100)))\bigr) $$ 双方误差均为 0 时比值取 1；其余情况分母下限设为 $10^{-12}$。单项任务 SQL 为该任务全部测试样本的均值；所有任务权重相等。MASE Skill 采用相同公式。
+
+**同时报告指标**：MASE、MAE/RMSE 中位数、sMAPE、WQL、CRPS_proxy（等价于 WQL，是 9 个离散分位数的近似值，并非严格 CRPS）、ND、胜率（平局计 0.5，结果依赖对比方法集合）、95% 置信区间（1000 次分组配对自助抽样，种子 42）。
+
+**分组指标（`grouped_metrics.csv`）**：按数据源、领域、频率分组，给出各组相对于 SeasonalNaive 的 SQL Skill。不提供时域分组、逐步表格。
+
+本文中“覆盖率”指评估完整性，不是预测区间覆盖率。方法覆盖率 = 全部 60 项任务 / 3917 个测试样本均存在结果。标签覆盖率包含 `valid_targets`（尺度可用）与 `valid_points`（标签有限）。在五专家测试集上，所有方法共用一套掩码：5450 / 5477 条目标序列有效；25 个样本 `valid_targets` 少于总目标数；11 个样本 `valid_points = 0`。
+
+### 2.4 硬件与环境
+**硬件**：Windows 11，Intel Core Ultra 5 235，NVIDIA GeForce RTX 4060（显存 8188 MiB），内存约 15.38 GB。5 个专家模型均在 `cuda` 设备运行；每个专家对应的 10136 条预测 JSON 记录中 `peak_gpu_bytes > 0`，说明没有发生完全切换至 CPU 的回退。部分子流程仍在 CPU 运行，但会保留 GPU 内存占用。
+
+**环境**：Python 3.11.18，torch 2.10.0+cu128；三套独立环境（core / models / t0）。锁定文件：`envs/core.lock.txt`、`envs/models.lock.txt`、`envs/t0.lock.txt`、`envs/torch.txt`。
+
+|模型|环境|依赖标识|权重版本|
+|---|---|---|---|
+|chronos2|models|third_party/chronos，chronos-forecasting 2.3.3.dev0，提交号 1224…e4a1|29ec…498c|
+|timesfm25|models|third_party/timesfm 3.0.2，提交号 918d…d2a6|1d95…90e3|
+|timestral|models|third_party/timestral 1.0.0，提交号 a534…d4ff|9874…8365|
+|t0gamma|t0|PyPI tfc-t0==0.6.1|fef6…080d|
+|flowstate_r1|models|third_party/granite，提交号 ca04…2558|r1.1 b80e…5daa|
+
+### 2.5 随机种子
+**实验主种子为 42**（`configs/protocol.yaml`）。使用位置：实体采样 `sha256("42:{family}:{id}")`（`data.py`）；专家工作进程 `torch.manual_seed(42)`、`np.random.seed(42)`（`worker.py`）；自助置信区间 `np.random.default_rng(42)`（`experiment.py`）；TimeRouter 留一验证种子 42，最终头网络种子 42–46；增长实验顺序采用基准顺序，外加由 `default_rng(42)`、`default_rng(43)` 生成的两组置换。
+
+没有对整套 course60 预测做多种子重复实验。额外种子仅用于 TimeRouter 的 5 个头网络和两组增长顺序。专家推理直接请求原生分位数，不额外增加实验层面的蒙特卡洛采样。工作进程没有设置 `cudnn.deterministic` 或 `CUBLAS_WORKSPACE_CONFIG`，因此 GPU 运行虽设置种子，但不能保证跨机器逐位结果一致。给定历史序列时，SeasonalNaive 残差区间是确定性的。元融合 Ridge、disagree_regime 不使用额外随机种子。这意味着报告的置信区间是基于样本/任务自助得到，而非训练种子带来的不确定性。
+
+### 2.6 缓存与成本核算
+**缓存内容**：专家预测结果存放于 `D:\TSRouteLab_intento3\predictions\{benchmark}\{model}\{case_id}.npz/.json`；SeasonalNaive 结果位于同一目录树；路由状态保存在各运行目录下（`timerouter.json`、`raes_v.json`、`plugins/*/state.json`）；路由过程中维护进程内 LRU 缓存，保存已加载预测结果。轮廓样本按普通交叉验证/轮廓预测样本存储并复用。
+
+**缓存键（worker.py）**：由预处理数据指纹、`models.lock.json` 条目、工作进程/代码哈希、模型配置、适配器哈希、运行时标识（源码提交 + 环境锁定文件 SHA256 + torch）、设备共同做 SHA256 得到。一旦不匹配会直接报错，不会静默复用缓存。
+
+**共享规则**：缓存根目录为 `ResourceRoot`，后续的复现、增长、分布外实验在该根目录下共享缓存；不和 `D:\TSRouteLab_student` 共享。
+
+**成本归因**：预测运行时间的归因值等于所有所需模型的摊销预测秒数之和。缓存命中时，仍沿用原始测得的运行时间，核算时不归零。指标 `route_measured_s` 仅统计路由逻辑本身耗时；专家 NPZ 权重在计时前加载完成，因此路由耗时不计入专家缓存 IO 开销。插件式路由、Granite-IQR、TimeRouter、等权重路由需要完整专家池参与，RAES-V 仅使用选中的单个专家，因此其预测成本只计一个专家。`latency.py` 中的冷启动延迟测试禁用缓存，测量包含模型加载与推理的完整端到端延迟。`costs.csv` 日志对缓存预测标记：`prediction_source = "cached expert outputs; forecast attribution from original measured batches"`。
+
+### 2.7 版本、指纹与执行命令
+**数据指纹**：course60 任务列表 `4735151163762edcff2a508ba079a73d69bc14132e35797d221d6c0ad2784819`；预处理数据 `ecd1ab77b806000449ba28cca40ea316755901a522748d214861983d8f10ecb7`；GIFT 数据版本 `30841734ac5cfddbd0c3bad6d09d2b6b32becbb0`；源码提交记录在 `configs/sources.lock.json`。
+
+权重 SHA256（`configs/models.lock.json`）：
+
+|模型|`model.safetensors` SHA256|
+|---|---|
+|chronos2|ddcda3c7508bf2528087723e98a20707cc04b7f370ae275a9fd88078ddba4f42|
+|timesfm25|2f776efe6245e42b24bc4153ffdf61810140210e4bd3b01fb21f7aa779ab6ce8|
+|timestral|1456effb9927e3daa8c7234f10497e3424233869245a9c72b8ecebaf7ad2b7fa|
+|t0gamma|1603e255629be22ea45518b502f16c55d06821c7090a1a851673e779e9c245a6|
+|flowstate_r1|a4a745458cfef1cce84ef060a2e7fe515e40a2e5b0ea54fb079570a75f324862|
+
+预测缓存键（`predictions/course60/*/run.json`）：chronos2 `cfe5f8c3…b090`；timesfm25 `ea4f1006…cd2f`；timestral `3399bb2f…477e`；t0gamma `a7db92f6…647e`；flowstate_r1 `71158a78…a72f`；SeasonalNaive `f803d580…d652`。
+
+环境锁定文件与工作进程哈希：models 环境锁定 `949bf11f…2643`；t0 环境锁定 `50900d41…8e5b`；worker `ff473230…b6c7`。
+
+五专家路由产出物（`runs/course60/reproduce/67a01f21ae09`）：`timerouter.json` `7038722b…b2b2`（复用为固定分布外头）；`raes_v.json` `aa26138d…4ae1`；`training_stamp.json` 键 `e09f610b…7d96`；插件标识 meta_fusion `14e8ae88…e9a1`、disagree_regime `9badbed8…3673`。三专家版本 TimeRouter 哈希不同：`bf962cbd…f9cb`。
+
+**资源根目录**：`D:\TSRouteLab_intento3`。表单原本填写 `D:\TSRouteLab_student`，但该目录已被另一副本占用，因此使用独立路径。
+
+**执行命令**（无特殊说明则退出码为 0）：
+
+```
+.\lab.ps1 setup -ResourceRoot D:\TSRouteLab_intento3
+# 再次执行 setup 以创建 t0 环境
+.\lab.ps1 fetch
+.\lab.ps1 prepare
+.\lab.ps1 doctor
+.\lab.ps1 verify — 20 项校验通过
+scripts/verify_resources.py --root D:\TSRouteLab_intento3 — 校验通过，共 160 项资源
+.\lab.ps1 smoke — 首次运行 FlowState 导入失败（退出码 1）；修复后，70 个样本、5 个专家全部通过
+```
+
+三专家复现：`scripts/run_recorded.py --root D:\TSRouteLab_intento3 reproduce --models chronos2 timesfm25 timestral`，墙钟耗时 2192.07 s，记录于 `acceptance/20261228T100408Z_reproduce.json`，结果目录 `runs/course60/reproduce/de372bb3210c`。
+
+五专家复现（成功重跑）：同上命令追加 `t0gamma flowstate_r1`，结果目录 `runs/course60/reproduce/67a01f21ae09`，记录于 `acceptance/20261228T112058Z_reproduce.json`。
+
+三专家池不是第一章假设的五专家池，仅作为基准示例；五专家扩充池结果见第 4 章。分布外、小型基准、增长实验、延迟测试命令写在 `report/work_log.md`，沿用这套实验协议与资源根目录，对应第 5–6 章。
+
+## 3. 新增时序基础模型（TSFM）与路由策略
+
+### 新增时序基础模型
+
+- `t0gamma`：The Forecasting Company 推出的 t0-gamma，参数量约 2.56 亿，采用 Apache-2.0 协议，版本号 `fef67abad3eed4f227c7b536a6e8ee4e9ab1080d`。该模型独立部署在 `t0` 环境中，原因是其依赖 `huggingface-hub>=1`。支持多变量输入与已知未来协变量。模型说明文档：`submission_cards/models/t0gamma.md`。
+- `flowstate_r1`：IBM Granite FlowState r1.1，参数量约 907 万，采用 Apache-2.0 协议，版本号 `b80e0f1b1c2d90edebe3d4f243ad046a3f935daa`。属于单变量模型，原生输出 9 个分位数，并根据频率与领域设置缩放因子。模型说明文档：`submission_cards/models/flowstate_r1.md`。
+
+二者分别属于 t0 系列与 FlowState 系列，和 Chronos、TimesFM、Timestral 不属于同一体系。
+
+### 新增路由策略（标准流程）
+
+- `meta_fusion`：TimeFuse 风格的输入特征自适应融合。从上下文提取缺失率、趋势、波动程度、季节性强度与预测时域，在有效轮廓数据上训练岭回归，输出各专家的融合权重。`ood_mode=profile`。方法说明文档：`submission_cards/routers/meta_fusion.md`。
+- `disagree_regime`：基于各专家中位数预测结果分歧度切换的规则。分歧较低时，选取该任务在历史轮廓集上 SQL 指标最优的专家；分歧较高时，则采用各专家预测的中位数。阈值仅在有效轮廓数据上调优。`ood_mode=profile`。方法说明文档：`submission_cards/routers/disagree_regime.md`。
+
+两种路由策略均使用同一有序专家池。统一接口会返回全部专家的预测结果，因此即便在低分歧场景下最终只选用单个专家，成本核算时依然计入全专家池的预测开销。
+
+分布外（OOD）实验协议与 H4、H9 的对照条件保持一致：TimeRouter 使用 course60 上最新冻结的头网络；RAES-V 在目标数据的有效历史上重新做轮廓适配；Granite-IQR 无需训练；`meta_fusion` 和 `disagree_regime` 按照注册的 `ood_mode=profile` 重新适配。详见 `src/tsroute_lab/ood.py` 与 `configs/router_plugins.yaml`。
+
+接口校验：`fit` 函数仅接收轮廓集误差行。因此两种方法在拟合阶段，仅读取这些轮廓样本对应的历史上下文与缓存好的专家预测，不会访问 `labels/` 目录。冒烟自检结果保存在 `reports/router_selfcheck.json`：在五专家池、30 个轮廓样本、27 个测试样本的设置下，两种方法输出结果均为有限值，且分位数满足单调性。冒烟测试中，`disagree_regime` 一共出现 19 次低分歧、8 次高分歧。该结果不等于 course60 正式实验结果，不能用于检验 H3 或 H7 假设。
+
+## 4. course60 结果
+### 4.1 示例三模型基线
+**覆盖率。** 三个专家和 SeasonalNaive 各产生 10,136 个预测文件。排行榜覆盖 60 项任务、10 个方法；`task_metrics.csv` 有 600 行；每个方法有 3,917 个测试 case。三个专家均为 10,136/10,136 个预测文件、3,917/3,917 个测试 case 齐全。有效目标 5,450/5,477；25 个测试 case 的 `valid_targets < total_targets`；11 个测试 case 的 `valid_points = 0`。
+
+**排行榜。**
+
+| 排名 | 方法          | SQL_Skill | MASE_Skill | Win_Rate_SQL | 任务数 |
+| ---: | --------------- | --------: | ---------: | -----------: | ----: |
+|    1 | timerouter      |   0.42096 |    0.34886 |      0.63519 |    60 |
+|    2 | timestral       |   0.42030 |    0.34615 |      0.65000 |    60 |
+|    3 | meta_fusion     |   0.41824 |    0.34855 |      0.62778 |    60 |
+|    4 | equal_weight    |   0.41765 |    0.34809 |      0.59630 |    60 |
+|    5 | granite_iqr     |   0.41740 |    0.34832 |      0.63333 |    60 |
+|    6 | raes_v          |   0.41697 |    0.34144 |      0.60926 |    60 |
+|    7 | disagree_regime |   0.41459 |    0.33814 |      0.57870 |    60 |
+|    8 | chronos2        |   0.39415 |    0.32306 |      0.33426 |    60 |
+|    9 | timesfm25       |   0.38802 |    0.32102 |      0.31852 |    60 |
+|   10 | SeasonalNaive   |   0.00000 |    0.00000 |      0.01667 |    60 |
+来源：[此路径](D:\TSRouteLab_intento3\runs\course60\reproduce\de372bb3210c\leaderboard.csv)
+
+**对比。** 最佳单模型为 `timestral`；最佳路由为 `timerouter`。路由相对最佳单模型的增益。路由相对等权的增益。
+
+**分组指标。** 见 `runs/course60/reproduce/de372bb3210c` 下的 `grouped_metrics.csv`。
+
+**成本。** 插件拟合：`meta_fusion` 70.03 s，`disagree_regime` 4.18 s。插件方法的平均 `forecast_attributed_s` 与 equal-weight 相同，为 0.101933（全池归因）。
+
+**不确定性、反例、失败。** `meta_fusion` 和 `disagree_regime` 低于 equal-weight。`disagree_regime` 是最低的路由。本次运行无专家失败。
+
+### 4.2 五专家扩展池
+第一次命令在 1256.91 s 后退出码 1：`flowstate_r1` 在 10,103/10,136 处失败，11 个 batch 未写出，全部在 `fev__m5_1M`（horizon=1 时 `squeeze` 把 `(1,9)` 收成 `(9,)`；horizon=5 时原生 CPM 只返回 3 步）。日志：`D:\TSRouteLab_intento3\logs\course60-flowstate_r1.log`。失败缓存归档于 `predictions/course60/flowstate_r1_failed_20261228T111854Z`。
+
+修复适配器后重跑，退出码 0，墙钟 1802.16 s。记录：`D:\TSRouteLab_intento3\acceptance\20261228T112058Z_reproduce.json`。结果目录：`D:\TSRouteLab_intento3\runs\course60\reproduce\67a01f21ae09`。
+
+**覆盖率。** 五个专家和 SeasonalNaive 各有 10,136 个预测文件。排行榜：12 个方法、60 项任务；`task_metrics.csv` 720 行；每个方法 3,917 个测试 case。五专家测试掩码：5,450/5,477 条目标序列有效；25 个测试 case 的 `valid_targets < total_targets`；11 个测试 case 的 `valid_points = 0`。所有专家 10,136/10,136；所有方法 3,917/3,917 个测试 case。
+
+**排行榜。**
+
+| 排名 | 方法 | SQL_Skill | MASE_Skill | Win_Rate_SQL | 任务数 |
+|---:|---|---:|---:|---:|---:|
+| 1 | timerouter | 0.43262 | 0.36526 | 0.68561 | 60 |
+| 2 | meta_fusion | 0.42864 | 0.36068 | 0.66818 | 60 |
+| 3 | equal_weight | 0.42823 | 0.36021 | 0.64697 | 60 |
+| 4 | raes_v | 0.42565 | 0.35392 | 0.59242 | 60 |
+| 5 | disagree_regime | 0.42463 | 0.35135 | 0.59545 | 60 |
+| 6 | granite_iqr | 0.42406 | 0.35594 | 0.63939 | 60 |
+| 7 | t0gamma | 0.42390 | 0.35573 | 0.55606 | 60 |
+| 8 | timestral | 0.42030 | 0.34615 | 0.59545 | 60 |
+| 9 | flowstate_r1 | 0.39980 | 0.33242 | 0.38030 | 60 |
+| 10 | chronos2 | 0.39415 | 0.32306 | 0.30606 | 60 |
+| 11 | timesfm25 | 0.38802 | 0.32102 | 0.32500 | 60 |
+| 12 | SeasonalNaive | 0.00000 | 0.00000 | 0.00909 | 60 |
+来源：[此路径](D:\TSRouteLab_intento3\runs\course60\reproduce\67a01f21ae09\leaderboard.csv)
+
+**对比。** 最佳单模型：`t0gamma`。五个路由均超过最佳单模型：TimeRouter 0.43262、`meta_fusion` 0.42864、RAES-V 0.42565、`disagree_regime` 0.42463、Granite-IQR 0.42406。TimeRouter 相对最佳单模型增益：+0.00872。TimeRouter 相对等权：+0.00439；`meta_fusion` 相对等权：+0.00041。Granite-IQR 低于等权。
+
+**新 TSFM 覆盖率与成本。** `t0gamma` 和 `flowstate_r1` 各有 10,136/10,136 个预测文件；两者均包含在全部五个路由的必需池中。峰值 GPU：t0 1.04–1.14 GB；FlowState 0.09–0.15 GB。全池路由的 `forecast_attributed_s` 为五个专家之和；RAES-V 只归因所选单个专家。
+
+**新 Router 覆盖率与成本。** `meta_fusion` 和 `disagree_regime` 各对全部 3,917 个测试 case 评分。插件拟合：`meta_fusion` 6.46 s，`disagree_regime` 5.73 s。`meta_fusion` 权重极差均值约 0.017；平均权重 `t0gamma` ~0.203，`flowstate_r1` ~0.197。`disagree_regime`：3,581 个低分歧、336 个高分歧 case。
+
+**分组指标。** 见 `runs/course60/reproduce/67a01f21ae09` 下的 `grouped_metrics.csv`（source、domain、frequency_group 维度；无 horizon 分组；无逐步表）。
+
+**不确定性。** 95% CI 通过 1,000 次 family 聚类配对 bootstrap，种子 42。任务级 SQL 标准差：`meta_fusion` 0.886，`disagree_regime` 0.914。
+
+**反例。** Granite-IQR（0.42406）低于等权且仅略高于最佳单模型。`disagree_regime` 0.42463 仅比 `t0gamma` 高 +0.00073。`flowstate_r1` 总体低于 `t0gamma`，但在 `meta_fusion` 中获得约 0.197 的平均权重。H3：高分歧中位数在困难切片高分歧样本中击败样本最佳单专家的比例为 2.4%（总体高分歧样本为 4.5%）；低分歧单专家选择输给等权的比例总体为 51.3%（困难切片 52.4%）；低分歧时与 RAES-V 一致 2,995/3,581。
+
+**失败。** `flowstate_r1` 在 `fev__m5_1M` 的适配器失败（11 个 batch）发生于首次运行，已修复并重跑；更早的 smoke 中 `flowstate_r1` 因 `tsfm_public.__init__` 缺少 `datasets` 失败，日志 `D:\TSRouteLab_intento3\logs\smoke-flowstate_r1.log`，通过子模块加载修复。
 
 
 
-## 3. New TSFMs and New Routers
-TODO: Introduce at least two new families of TSFMs respectively, giving source, model name, license, version, inputs/outputs, requirements, and adaptation differences.
-TODO: Declare the standard route or the LLM/API route, explain the mechanism, source, common-pool adaptation, and state updates of each newly added method one by one; for the API route, explain where the LLM/service actually participates, the prompts, and the request budget. Attach model cards and method cards.
-
-## 4. course60 Results
-TODO: Present complete results for the examples and the final expanded pool separately, listing coverage, grouped metrics, and cost for each new TSFM and new Router. Compare the strongest single model in the pool, equal-weight ensemble, and routing; discuss uncertainty, counterexamples, and failures.
 
 ## 5. New-Data Mini-Bench Beyond the Three Leaderboards
 TODO: Original sources of at least two datasets, table of exclusions from each of the three leaderboards, obvious differences from the tasks most similar to course60, loaders and splits.
@@ -113,8 +305,6 @@ FlowState-r1.1 may be stronger than expected on some frequency/domain slices, bu
 On OOD data, routers with ood_mode=profile (meta_fusion, disagree_regime, RAES-V re-profiling) will generally outperform frozen-state routing (TimeRouter) on SQL Skill, but will incur measurable profile/adapt cost. 
 
 ## 2. Benchmarks and Experimental Setup
-TODO: course60 composition and splits, targets/covariates, metric definitions, hardware and environment, random seeds, caching and cost accounting. Attach versions, fingerprints, and commands.
-
 ### 2.1 course60: composition and splits
 **What it is.** course60 is a 60-task evaluation set curated for this assignment: 20 tasks from GIFT-Eval, 20 from FEV, and 20 from TIME, one task family each. It is a unified 60-task comparison, not a reproduction of the three official leaderboards.
 
@@ -188,10 +378,10 @@ Course seed is 42 (`configs/protocol.yaml`). Locations: entity sampling `sha256(
 
 **Sharing.** Cache lives under ResourceRoot and is shared by subsequent `reproduce`/`grow`/`ood` runs on that root; it is not shared with `D:\TSRouteLab_student`.
 
-**Cost attribution.** `forecast_attributed_s` = sum of raw `amortized_forecast_seconds` for `required_models`; cache hits reuse the original measured time and are **not** recorded as 0. `route_measured_s` counts only the router call; expert NPZs are loaded before timing, so route time excludes expert cache I/O. Plugin routers, Granite-IQR, TimeRouter, and equal-weight have `required_models` = full pool; RAES-V has only the selected expert, so its attributed forecast cost is one expert. Cold-start latency (`latency.py`) forbids cache hits and measures real load + inference. `costs.csv` records `prediction_source = "cached expert outputs; forecast attribution from original measured batches"`. H6 uses this accounting, with no dollar pricing. **Note:** monetary cost is omitted because no reliable price exists for this consumer-GPU setup; energy/time are the accounting units.
+**Cost attribution.** Cost attribution assigns forecast runtime as the sum of amortized forecast seconds for all required models. Cache hits retain their originally measured runtime cost and are not zeroed out for accounting. The `route_measured_s` metric captures only the runtime of the routing logic itself; expert NPZ weights are preloaded before timing begins, so expert cache input/output overhead is excluded from the measured routing time. Plugin routers, Granite-IQR, TimeRouter, and equal-weight routing define the full expert pool as required models, while RAES-V requires only its single selected expert and therefore receives the attributed cost of one expert. Cold-start latency measurements in `latency.py` disable caching and capture the true end-to-end latency including model loading and inference. The `costs.csv` log labels cached predictions with `prediction_source = "cached expert outputs; forecast attribution from original measured batches"`.
+
 
 ### 2.7 Versions, fingerprints, and commands
-
 **Data fingerprints.** course60 task list `4735151163762edcff2a508ba079a73d69bc14132e35797d221d6c0ad2784819`; prepared data `ecd1ab77b806000449ba28cca40ea316755901a522748d214861983d8f10ecb7`; GIFT data revision `30841734ac5cfddbd0c3bad6d09d2b6b32becbb0`; source commits in `configs/sources.lock.json`.
 
 **Weight SHA256** (`configs/models.lock.json`):
@@ -227,13 +417,86 @@ Course seed is 42 (`configs/protocol.yaml`). Locations: entity sampling `sha256(
 
 The three-expert pool is not the five-expert pool assumed in Chapter 1; it serves only as an example baseline. Five-expert expanded-pool results are in Chapter 4. The `ood` / `mini-bench` / `grow` / `latency` commands are in `report/work_log.md`, reusing this protocol and ResourceRoot; those belong to Chapters 5–6.
 
+## 3. New TSFM Models and New Routers
+### New TSFM Models
+- `t0gamma`: The Forecasting Company t0-gamma, with roughly 256M parameters, licensed under Apache-2.0, revision `fef67abad3eed4f227c7b536a6e8ee4e9ab1080d`. It resides in a separate `t0` environment because it requires `huggingface-hub>=1`. It supports multivariate inputs and known-future covariates. Model card: `submission_cards/models/t0gamma.md`.
+- `flowstate_r1`: IBM Granite FlowState r1.1, with roughly 9.07M parameters, licensed under Apache-2.0, revision `b80e0f1b1c2d90edebe3d4f243ad046a3f935daa`. It is univariate, natively outputs nine quantiles, and applies scale factors conditioned on frequency and domain. Model card: `submission_cards/models/flowstate_r1.md`.
 
+These two belong to the t0 family and FlowState family respectively, distinct from Chronos, TimesFM and Timestral.
 
-In a few sentences explain me this: 
-1. In "course60 is a 60-task evaluation set", what does task mean?
-2. In scale, what does entinty, case, profile and to cap.
-3. In Split, where does Test window 3, comes from? What is CV?
-4. Give me a better idea of the seeds subsection. Who and why chose 42? Why TimeRouter uses extra seeds?
-5. In the hardware/environment subsection, what is the weight revision column? What is it used for? Do I really need to have it?
+### New Routers (Standard Pipeline)
+- `meta_fusion`: TimeFuse-style adaptive fusion over input features. It extracts missingness rate, trend, volatility, seasonal strength and forecast horizon from the context, trains Ridge regression on valid profile data, and outputs expert fusion weights. `ood_mode=profile`. Method card: `submission_cards/routers/meta_fusion.md`.
+- `disagree_regime`: A rule that switches based on disagreement among expert median forecasts. Under low disagreement, it selects the expert with the best historical profile SQL for the task; under high disagreement, it uses the expert median. The threshold is tuned only on valid profile data. `ood_mode=profile`. Method card: `submission_cards/routers/disagree_regime.md`.
 
+Both routers operate on the same ordered expert pool. The common interface provides predictions from all experts, so the full-pool forecast cost is accounted for even when only one expert is ultimately selected under low disagreement.
 
+The OOD protocol follows the same control conditions used for H4 and H9: TimeRouter uses the latest frozen head from course60; RAES-V re-profiles on the valid history of the target data; Granite-IQR requires no training; `meta_fusion` and `disagree_regime` re-adapt according to their registered `ood_mode=profile`. See `src/tsroute_lab/ood.py` and `configs/router_plugins.yaml`.
+
+Interface check: `fit` receives only profile error rows. Therefore, both methods read the historical context and cached expert predictions only for these profile cases during fitting, without accessing the `labels/` directory. Smoke self-check results are stored in `reports/router_selfcheck.json`: for the five-expert pool, 30 profile cases and 27 test cases, both methods produce finite outputs with monotonic quantiles. In the smoke test, `disagree_regime` encountered 19 low-disagreement instances and 8 high-disagreement instances. This is not the course60 result and cannot be used to evaluate H3 or H7.
+
+## 4. course60 Results
+### 4.1 Example Three-Model Baseline
+**Coverage.** Three experts and SeasonalNaive each produced 10,136 prediction files. Leaderboard covers 60 tasks and 10 methods; `task_metrics.csv` has 600 rows; each method has 3,917 test cases. All three experts: 10,136/10,136 prediction files, 3,917/3,917 test cases present. Valid targets 5,450/5,477; 25 test cases have `valid_targets < total_targets`; 11 test cases have `valid_points = 0`.
+
+**Leaderboard.**
+
+| rank | method          | SQL_Skill | MASE_Skill | Win_Rate_SQL | tasks |
+| ---: | --------------- | --------: | ---------: | -----------: | ----: |
+|    1 | timerouter      |   0.42096 |    0.34886 |      0.63519 |    60 |
+|    2 | timestral       |   0.42030 |    0.34615 |      0.65000 |    60 |
+|    3 | meta_fusion     |   0.41824 |    0.34855 |      0.62778 |    60 |
+|    4 | equal_weight    |   0.41765 |    0.34809 |      0.59630 |    60 |
+|    5 | granite_iqr     |   0.41740 |    0.34832 |      0.63333 |    60 |
+|    6 | raes_v          |   0.41697 |    0.34144 |      0.60926 |    60 |
+|    7 | disagree_regime |   0.41459 |    0.33814 |      0.57870 |    60 |
+|    8 | chronos2        |   0.39415 |    0.32306 |      0.33426 |    60 |
+|    9 | timesfm25       |   0.38802 |    0.32102 |      0.31852 |    60 |
+|   10 | SeasonalNaive   |   0.00000 |    0.00000 |      0.01667 |    60 |
+Obtained from: [this path](D:\TSRouteLab_intento3\runs\course60\reproduce\de372bb3210c\leaderboard.csv)
+
+**Comparison.** Best single model is `timestral`; best router `timerouter`. Router gain over best single model. Router gain over equal-weight.
+
+**Grouped metrics.** Per `grouped_metrics.csv` in `runs/course60/reproduce/de372bb3210c`.
+
+**Cost.** Plugin fit: `meta_fusion` 70.03 s, `disagree_regime` 4.18 s. Plugin methods' mean `forecast_attributed_s` equals equal-weight's, 0.101933 (full-pool attribution).
+
+**Uncertainty, counterexamples, failures.** `meta_fusion` and `disagree_regime` fall below equal-weight. `disagree_regime` is the lowest router. No expert failed in this run.
+
+### 4.2 Five-Expert Expanded Pool
+First command exited 1 after 1256.91 s: `flowstate_r1` failed at 10,103/10,136, 11 batches unwritten, all in `fev__m5_1M` (horizon=1 `squeeze` collapsed `(1,9)` to `(9,)`; horizon=5 native CPM returned 3 steps). Log: `D:\TSRouteLab_intento3\logs\course60-flowstate_r1.log`. Failed cache archived at `predictions/course60/flowstate_r1_failed_20261228T111854Z`.
+
+After adapter fix, rerun exited 0, wall clock 1802.16 s. Record: `D:\TSRouteLab_intento3\acceptance\20261228T112058Z_reproduce.json`. Result directory: `D:\TSRouteLab_intento3\runs\course60\reproduce\67a01f21ae09`.
+
+**Coverage.** Five experts and SeasonalNaive each have 10,136 prediction files. Leaderboard: 12 methods, 60 tasks; `task_metrics.csv` 720 rows; each method 3,917 test cases. Five-expert test mask: 5,450/5,477 target series valid; 25 test cases `valid_targets < total_targets`; 11 test cases `valid_points = 0`. All experts 10,136/10,136; all methods 3,917/3,917 test cases.
+
+**Leaderboard.**
+
+| rank | method | SQL_Skill | MASE_Skill | Win_Rate_SQL | tasks |
+|---:|---|---:|---:|---:|---:|
+| 1 | timerouter | 0.43262 | 0.36526 | 0.68561 | 60 |
+| 2 | meta_fusion | 0.42864 | 0.36068 | 0.66818 | 60 |
+| 3 | equal_weight | 0.42823 | 0.36021 | 0.64697 | 60 |
+| 4 | raes_v | 0.42565 | 0.35392 | 0.59242 | 60 |
+| 5 | disagree_regime | 0.42463 | 0.35135 | 0.59545 | 60 |
+| 6 | granite_iqr | 0.42406 | 0.35594 | 0.63939 | 60 |
+| 7 | t0gamma | 0.42390 | 0.35573 | 0.55606 | 60 |
+| 8 | timestral | 0.42030 | 0.34615 | 0.59545 | 60 |
+| 9 | flowstate_r1 | 0.39980 | 0.33242 | 0.38030 | 60 |
+| 10 | chronos2 | 0.39415 | 0.32306 | 0.30606 | 60 |
+| 11 | timesfm25 | 0.38802 | 0.32102 | 0.32500 | 60 |
+| 12 | SeasonalNaive | 0.00000 | 0.00000 | 0.00909 | 60 |
+Obtained from: [this path](D:\TSRouteLab_intento3\runs\course60\reproduce\67a01f21ae09\leaderboard.csv)
+
+**Comparison.** Best single model: `t0gamma`. All five routers exceed best single model: TimeRouter 0.43262, `meta_fusion` 0.42864, RAES-V 0.42565, `disagree_regime` 0.42463, Granite-IQR 0.42406. TimeRouter gain over best single model: +0.00872. TimeRouter over equal-weight: +0.00439; `meta_fusion` over equal-weight: +0.00041. Granite-IQR below equal-weight.
+
+**New TSFM coverage and cost.** `t0gamma` and `flowstate_r1` each 10,136/10,136 prediction files; both included in all five routers' required pools. Peak GPU: t0 1.04–1.14 GB; FlowState 0.09–0.15 GB. `forecast_attributed_s` for full-pool routers is the sum over all five experts; RAES-V attributes one selected expert only.
+
+**New Router coverage and cost.** `meta_fusion` and `disagree_regime` each scored all 3,917 test cases. Plugin fit: `meta_fusion` 6.46 s, `disagree_regime` 5.73 s. `meta_fusion` mean weight range about 0.017; average weight `t0gamma` ~0.203, `flowstate_r1` ~0.197. `disagree_regime`: 3,581 low-disagreement, 336 high-disagreement cases.
+
+**Grouped metrics.** Per `grouped_metrics.csv` in `runs/course60/reproduce/67a01f21ae09` (source, domain, frequency_group dimensions; no horizon grouping; no step-wise table).
+
+**Uncertainty.** 95% CI via 1,000 family-clustered paired bootstraps, seed 42. Task-level SQL std: `meta_fusion` 0.886, `disagree_regime` 0.914.
+
+**Counterexamples.** Granite-IQR (0.42406) below equal-weight and only slightly above best single model. `disagree_regime` 0.42463 only +0.00073 over `t0gamma`. `flowstate_r1` below `t0gamma` overall yet receives ~0.197 mean weight in `meta_fusion`. H3: high-disagreement median beat sample-best single expert in 2.4% of difficult-slice high-disagreement cases (4.5% overall high-disagreement); low-disagreement single-expert selection lost to equal-weight 51.3% overall (52.4% difficult slice); low-disagreement agreement with RAES-V 2,995/3,581.
+
+**Failures.** `flowstate_r1` `fev__m5_1M` adapter failures (11 batches) in first run, fixed and rerun; earlier smoke `flowstate_r1` failed on missing `datasets` in `tsfm_public.__init__`, log `D:\TSRouteLab_intento3\logs\smoke-flowstate_r1.log`, fixed by submodule loading.
