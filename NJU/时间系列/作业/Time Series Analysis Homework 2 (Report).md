@@ -244,22 +244,7 @@ scripts/verify_resources.py --root D:\TSRouteLab_intento3 — 校验通过，共
 
 
 
-## 5. New-Data Mini-Bench Beyond the Three Leaderboards
-TODO: Original sources of at least two datasets, table of exclusions from each of the three leaderboards, obvious differences from the tasks most similar to course60, loaders and splits.
-TODO: All method results for each dataset and the summary, frozen/reprofiled conditions, transfer gains and adaptation costs; clearly state where pretraining overlap cannot be confirmed.
 
-## 6. Model Pool Growth and Serving Cost
-TODO: Include three orders of adding new experts and K=2/3/4/5; effectiveness and cost curves for all methods.
-TODO: insert/profile/adapt/route/forecast, real cold start, same set in different orders, caching effects; for the API route add call volume, token/billing volume, fees, failure retries, and fallback.
-
-## 7. AI Collaboration and Personal Contribution
-TODO: Representative prompts, adopted/rejected suggestions and how they were verified, your own model selection, hypotheses, controls, troubleshooting, and improvements. Do not present Agent suggestions as thinking you independently completed.
-
-## 8. Conclusions, Limitations, and Next Steps
-TODO: Answer the initial hypotheses item by item, distinguishing evidence-supported from unknown. Give follow-up validation plans derived from the experimental results.
-
-## Appendix: SUBMISSION_INDEX
-TODO: Model cards, method cards, data cards, sources and checksums, implementation code, lock files, configs, results, plotting scripts, logs, and reproduction commands. Link each item according to TODO_GUIDE, and mark failed or unfinished scope. Do not submit API keys.
 
 ---
 
@@ -500,3 +485,112 @@ Obtained from: [this path](D:\TSRouteLab_intento3\runs\course60\reproduce\67a01f
 **Counterexamples.** Granite-IQR (0.42406) below equal-weight and only slightly above best single model. `disagree_regime` 0.42463 only +0.00073 over `t0gamma`. `flowstate_r1` below `t0gamma` overall yet receives ~0.197 mean weight in `meta_fusion`. H3: high-disagreement median beat sample-best single expert in 2.4% of difficult-slice high-disagreement cases (4.5% overall high-disagreement); low-disagreement single-expert selection lost to equal-weight 51.3% overall (52.4% difficult slice); low-disagreement agreement with RAES-V 2,995/3,581.
 
 **Failures.** `flowstate_r1` `fev__m5_1M` adapter failures (11 batches) in first run, fixed and rerun; earlier smoke `flowstate_r1` failed on missing `datasets` in `tsfm_public.__init__`, log `D:\TSRouteLab_intento3\logs\smoke-flowstate_r1.log`, fixed by submodule loading.
+
+
+## 5. New-Data Mini-Bench Outside the Three Leaderboards
+TODO: Original sources of at least two datasets, table of exclusions from each of the three leaderboards, obvious differences from the tasks most similar to course60, loaders and splits.
+TODO: All method results for each dataset and the summary, frozen/reprofiled conditions, transfer gains and adaptation costs; clearly state where pretraining overlap cannot be confirmed.
+
+Loaders, three-leaderboard exclusion tables, and prepare are complete for both datasets:
+
+- Seoul Bike: `custom_datasets/seoul_bike.yaml`, 7 cases after prepare, fingerprint `d556c80a8db0953db65628f54600a74fa31ac6b293cc4982cf7f551437d284e5`, test origin `2018-11-28 00:00:00`. Data card: `submission_cards/data/seoul_bike.md`. The closest course60 tasks are road-traffic/taxi-type series; this dataset is Seoul hourly rental demand with weather and operational-day fields.
+- Appliances Energy: `custom_datasets/appliances_energy.yaml`, 7 cases after prepare, fingerprint `bd6351fb4ed503d9d9bc32dd9a39a009933ac6ef2f7f017a1614e730ccb787ca`, test origin `2016-05-24 18:10:00`. Data card: `submission_cards/data/appliances_energy.md`. The closest course60 tasks are multi-customer weekly electricity or transformer-side series; this dataset is single-household 10-minute appliance load with indoor multi-room temperature/humidity.
+
+Re-checking the locked GIFT-Eval / FEV / TIME directories and HF sha on 2026-12-28 found no seoul / bike / appliances / energydata. Not being in the three leaderboards does not mean the five experts did not see the series during pretraining.
+
+ood ran after the five-expert course60 run and inherited pool `67a01f21ae09` from `reports/latest_run.json`. Each dataset's history budget is 1 CV window and 3 profile windows, with 3 test windows. The five experts and SeasonalNaive each wrote 7 predictions.
+
+Commands and records:
+
+- `scripts/run_recorded.py --root D:\TSRouteLab_intento3 ood --config custom_datasets\seoul_bike.yaml`, exit code 0, wall clock 102.36 s. `acceptance/20261228T115833Z_ood.json`
+- `scripts/run_recorded.py --root D:\TSRouteLab_intento3 ood --config custom_datasets\appliances_energy.yaml`, exit code 0, wall clock 83.82 s. `acceptance/20261228T120047Z_ood.json`
+- `scripts/run_recorded.py --root D:\TSRouteLab_intento3 mini-bench --datasets seoul_bike appliances_energy --name my_mini_bench`, exit code 0, wall clock 4.00 s. `acceptance/20261228T120236Z_mini-bench.json`
+
+Adaptation conditions are in each directory's `ood_protocol.json` and `plugin_manifest.json`: TimeRouter uses the frozen course60 head, checkpoint sha256 `7038722bdc9f341f46269071fda36e2bcaa296fe18cabb2fe9355709a7d0b2b2`, with 0 fit this round; RAES-V re-profiles on the target data's legitimate history; Granite-IQR is training-free; `meta_fusion` and `disagree_regime` use `ood_mode=profile`. Each new dataset has only 3 profile cases, so `meta_fusion` did not train Ridge, `trained_ridge=false`, and fell back to inverse profile SQL weights.
+
+### Seoul Bike
+
+Result: `D:\TSRouteLab_intento3\runs\seoul_bike\ood\67a01f21ae09`. 12 methods, 1 task, 3 test cases per method.
+
+| rank | method | SQL_Skill | MASE_Skill | Win_Rate_SQL |
+|---:|---|---:|---:|---:|
+| 1 | flowstate_r1 | 0.77962 | 0.23896 | 1.00000 |
+| 2 | disagree_regime | 0.77144 | 0.33219 | 0.90909 |
+| 3 | raes_v | 0.76558 | 0.32283 | 0.77273 |
+| 4 | t0gamma | 0.76558 | 0.32283 | 0.77273 |
+| 5 | chronos2 | 0.75349 | 0.18635 | 0.63636 |
+| 6 | timerouter | 0.72901 | 0.24167 | 0.54545 |
+| 7 | granite_iqr | 0.72842 | 0.24014 | 0.45455 |
+| 8 | meta_fusion | 0.72835 | 0.24106 | 0.36364 |
+| 9 | equal_weight | 0.72807 | 0.23938 | 0.27273 |
+| 10 | timesfm25 | 0.59111 | -0.32516 | 0.18182 |
+| 11 | timestral | 0.46358 | -0.70141 | 0.09091 |
+| 12 | SeasonalNaive | 0.00000 | 0.00000 | 0.00000 |
+
+The best single model is `flowstate_r1`. The best router `disagree_regime` is 0.00818 below it. RAES-V selects `t0gamma` in all three test windows. `disagree_regime` threshold is 0.092: 1 high-disagreement case goes to the median, 2 low-disagreement cases select `t0gamma`. Frozen TimeRouter gates to `chronos2` in all three test windows. Full-pool historical forecast attribution 13.67 s, insert total 48.05 s; RAES-V fit 0.107 s, `meta_fusion` fit 0.152 s, `disagree_regime` fit 0.005 s. Plugin methods' mean forecast attribution 3.418 s, RAES-V 0.419 s. Cache hits are still attributed to the original measured batch, not recorded as zero cost.
+
+### Appliances Energy
+
+Result: `D:\TSRouteLab_intento3\runs\appliances_energy\ood\67a01f21ae09`. 12 methods, 1 task, 3 test cases per method.
+
+| rank | method | SQL_Skill | MASE_Skill | Win_Rate_SQL |
+|---:|---|---:|---:|---:|
+| 1 | timestral | 0.32101 | 0.14469 | 1.00000 |
+| 2 | t0gamma | 0.30978 | 0.13536 | 0.90909 |
+| 3 | meta_fusion | 0.30052 | 0.12604 | 0.81818 |
+| 4 | timerouter | 0.30044 | 0.12528 | 0.72727 |
+| 5 | granite_iqr | 0.30042 | 0.12517 | 0.63636 |
+| 6 | equal_weight | 0.30019 | 0.12500 | 0.54545 |
+| 7 | disagree_regime | 0.29993 | 0.13661 | 0.45455 |
+| 8 | chronos2 | 0.26404 | 0.07259 | 0.36364 |
+| 9 | flowstate_r1 | 0.26131 | 0.12595 | 0.22727 |
+| 10 | raes_v | 0.26131 | 0.12595 | 0.22727 |
+| 11 | timesfm25 | 0.21501 | 0.06921 | 0.09091 |
+| 12 | SeasonalNaive | 0.00000 | 0.00000 | 0.00000 |
+
+The best single model is `timestral`. The best router `meta_fusion` is 0.02049 below it. RAES-V selects `flowstate_r1` in all three test windows, so it ties that single model. `disagree_regime` threshold is 0.074; all 3 test windows are high-disagreement and go to the expert median. Full-pool historical forecast attribution 6.10 s, insert total 45.25 s; RAES-V fit 0.118 s, `meta_fusion` fit 0.093 s, `disagree_regime` fit 0.009 s.
+
+### mini-bench
+
+`mini-bench` re-aggregates task-equal-weight Skill from the two datasets' per-sample `case_metrics.csv` rather than averaging existing Skills. Manifest: `D:\TSRouteLab_intento3\runs\my_mini_bench\mini_bench\67a01f21ae09\mini_bench_manifest.json`. 2 tasks, 12 methods, `case_metrics.csv` 72 rows, `task_metrics.csv` 24 rows. If the two datasets' existing SQL Skills were arithmetically averaged, `disagree_regime` would get 0.53568, whereas the re-aggregated result is 0.59999; the two differ.
+
+| rank | method | SQL_Skill | MASE_Skill | tasks |
+|---:|---|---:|---:|---:|
+| 1 | disagree_regime | 0.59999 | 0.24067 | 2 |
+| 2 | t0gamma | 0.59775 | 0.23481 | 2 |
+| 3 | flowstate_r1 | 0.59653 | 0.18441 | 2 |
+| 4 | raes_v | 0.58387 | 0.23066 | 2 |
+| 5 | chronos2 | 0.57407 | 0.13133 | 2 |
+| 6 | timerouter | 0.56460 | 0.18555 | 2 |
+| 7 | granite_iqr | 0.56412 | 0.18468 | 2 |
+| 8 | meta_fusion | 0.56410 | 0.18558 | 2 |
+| 9 | equal_weight | 0.56377 | 0.18419 | 2 |
+| 10 | timesfm25 | 0.43345 | -0.11061 | 2 |
+| 11 | timestral | 0.39649 | -0.20633 | 2 |
+| 12 | SeasonalNaive | 0.00000 | 0.00000 | 2 |
+
+After aggregation, the best single model is `t0gamma` (0.59775) and the best router is `disagree_regime` (0.59999), a gain of about 0.00223. Frozen TimeRouter is 0.56460, below re-profiled `disagree_regime` and RAES-V, but slightly above `meta_fusion` without a trained Ridge.
+
+### Item-by-Item Response to Chapter 1 Hypotheses (New Data)
+
+**H4 (OOD gains shrink)**: Supported. On course60 the best router's SQL Skill gain over the best single model was 0.00872. On Seoul Bike the best router is 0.00818 below the best single model, and on Appliances Energy 0.02049 below; both single datasets change sign. After mini-bench aggregation the gain shrinks to 0.00223, still positive. `meta_fusion` is close to equal-weight and TimeRouter on both new datasets and shows no more stable transfer advantage than on course60. Basis: the two ood `leaderboard.csv` files and the mini-bench `leaderboard.csv`.
+
+**H9 (profile versus frozen OOD adaptation)**: Partially supported. On Seoul Bike, `disagree_regime` 0.77144 and RAES-V 0.76558 exceed frozen TimeRouter 0.72901, but `meta_fusion` 0.72835 is slightly below TimeRouter. On Appliances Energy, `meta_fusion` 0.30052 is only slightly above TimeRouter 0.30044, `disagree_regime` 0.29993 is slightly below, and RAES-V 0.26131 is clearly lower. On mini-bench, `disagree_regime` and RAES-V exceed TimeRouter, while `meta_fusion` is still slightly below. profile/adapt cost is measurable: on Seoul, RAES-V / `meta_fusion` / `disagree_regime` fit are 0.107 / 0.152 / 0.005 s, and on Appliances 0.118 / 0.093 / 0.009 s; TimeRouter fit this round is 0. Because each new dataset has only 3 profile windows, `meta_fusion` did not actually complete Ridge adaptation, so "profile routing usually beats frozen heads" holds only for some methods.
+
+The OOD cost-benefit part of H6 is in Chapter 6.
+
+
+
+
+## 6. Model Pool Growth and Serving Cost
+TODO: Include three orders of adding new experts and K=2/3/4/5; effectiveness and cost curves for all methods.
+TODO: insert/profile/adapt/route/forecast, real cold start, same set in different orders, caching effects; for the API route add call volume, token/billing volume, fees, failure retries, and fallback.
+
+## 7. AI Collaboration and Personal Contribution
+TODO: Representative prompts, adopted/rejected suggestions and how they were verified, your own model selection, hypotheses, controls, troubleshooting, and improvements. Do not present Agent suggestions as thinking you independently completed.
+
+## 8. Conclusions, Limitations, and Next Steps
+TODO: Answer the initial hypotheses item by item, distinguishing evidence-supported from unknown. Give follow-up validation plans derived from the experimental results.
+
+## Appendix: SUBMISSION_INDEX
+TODO: Model cards, method cards, data cards, sources and checksums, implementation code, lock files, configs, results, plotting scripts, logs, and reproduction commands. Link each item according to TODO_GUIDE, and mark failed or unfinished scope. Do not submit API keys.
