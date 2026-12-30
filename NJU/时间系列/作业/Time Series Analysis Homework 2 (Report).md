@@ -390,6 +390,56 @@ seed42 在 K=3（`flowstate_r1, timestral, t0gamma`）时，equal-weight 与 `me
 ### 6.4 同一集合不同顺序与缓存效应
 K=5 时，除 TimeRouter 外，所有方法在三种顺序下 SQL Skill 相同，因为它们只依赖集合、不依赖顺序；TimeRouter 的有序特征随顺序变化。grow 期间缓存命中复用原始实测批次归因而非记为零，因此成本曲线反映真实实测成本，而非缓存零成本假象。
 
+## 7. AI 协作与个人贡献
+本章区分我自己的决定、Agent 的建议与我们共同修改的内容，并避免把 Agent 的建议写成我独立完成的想法。其他副本上的选择不自动算作本工作区的贡献。
+
+### 7.1 我的贡献范围
+我最初在正式结果之前写下九条假设。最后我删去了一条，因为我觉得它有点像冗余，留下最终八条 H1–H8。Agent 只是应我要求把它们抄入第 1 章；假设不是 Agent 提出或代写的。
+
+我的其他贡献包括：选择普通路线而非 LLM/API 路线；7.1–7.3 描述的模型、路由与数据决策；`fit` 不得打开 `labels/` 的规则；以及在 7.8 中强制执行的全池成本口径。种子、K 网格、困难切片阈值与延迟频率样本是项目默认或 Agent 添加的诊断，我在影响结论处标明了它们（7.8）。
+
+### 7.2 新 TSFM 选择：t0-gamma + FlowState-r1.1
+Agent 最初提议 t0-gamma + TTM-r2。我核查了接口需要 `[D,H,9]` 分位数、TTM-r2 原生是点预测，并阅读了 FlowState-r1.1 的论文与模型卡（不同族、约 9M 参数、原生分位数、公开来源、适合本机 GPU）。我拒绝了 TTM-r2，因为区间需要从合法历史构造，会引入研究者自由度和对不确定性路由的噪声；我选择了 t0-gamma + FlowState-r1.1。这是关于"池需要什么"的判断，不是说 TTM-r2 弱；它作为负结果的价值是被认可的。工作记录阶段 0 把 FlowState 记为 Agent 的"优先推荐"，但这反映的是我决定之后的状态；Agent 在对话中的最初提议是 TTM-r2，是我推翻了它。
+
+### 7.3 新 Router 选择：meta_fusion + disagree_regime
+我审阅了普通路线与 LLM/API 路线，选择了普通路线，以避免 API 密钥、预算与环境搭建。Agent 未经我明确同意起草了 `profile_sql_select` 与 `quantile_median`；我核查了它们与 RAES-V（历史误差）、Granite-IQR（区间宽度）、TimeRouter（有序特征）的区分度。我拒绝了两者，认为区分度不够，并选择了 `meta_fusion`（TimeFuse-style 学习融合）与 `disagree_regime`（分歧感知路由），二者均为 `ood_mode=profile`。我还核查了成本语义：由于通用接口看到全池预测，成本按全池归因；即使 `disagree_regime` 在低分歧时只输出一个专家，我也不声称只运行了那一个专家。记录见 `configs/router_plugins.yaml` 与方法卡。
+
+### 7.4 新数据选择：Seoul Bike + Appliances Energy
+Agent 提议 Seoul Bike、Appliances Energy、Metro Interstate Traffic 与 Beijing PM2.5。我核查了三榜完整目录、别名与底层来源排除、与 course60 的领域/频率/协变量差异，以及来源可追溯性。我拒绝了 Metro Interstate Traffic，因为它与 Seoul Bike 同属交通领域、多样性不足；拒绝了 Beijing PM2.5，因为它与 GIFT-Eval 的 `kdd_cup_2018` 存在同城空气质量来源关联风险。我选择了 Seoul Bike 与 Appliances Energy。
+
+### 7.5 我的选择如何形成 H1–H8
+八条假设由我在实验前写下，第 1 章包含它们。**H1** 来自 course60 覆盖多频率与多领域，以及强通用专家与轻量互补专家的配对。**H2** 来自五个强专家使等权难以击败，以及有限 profile 窗口下 profile SQL 的噪声。**H3** 来自新数据在领域、频率、协变量上的差异，profile 映射与冻结头未必迁移。**H4** 来自弱或冗余专家仍可能获得权重，以及有序特征随池顺序变化。**H5** 来自接口计全池预测加 profile 与适配开销。**H6** 来自连续 Ridge 融合与阈值路由的对比。**H7** 来自互补合理但主导不合理。**H8** 来自重画像预期有帮助但带可测成本。我最初写的第九条假设在最后被我删去，因为它可被视为冗余。
+
+### 7.6 我如何验证或修正 AI 建议
+我在核查分位数支持后，从 Agent 的 TTM-r2 切换到 FlowState-r1.1。我对每条数据建议做了来源与排除核查，拒绝了 Beijing PM2.5，并避免两个交通数据集。我选择了普通路线与 `meta_fusion` + `disagree_regime`，撤下了 Agent 起草的两个路由。我还要求 Agent 如实报告 `fit` 只收到合法 profile 误差行、不打开 `labels/`。记录见 `report/work_log.md`、`src/tsroute_lab/` 与 `reports/router_selfcheck.json`，两个路由均记录 `labels_read: false`。
+
+### 7.7 代表性提示与我核查了什么
+这里列出塑造了工作的部分提示（从对话中简化），以及我在每条之后核查了什么。
+
+1. "使用普通路线（不使用 LLM/API），以避免 API 密钥、预算与环境搭建。" 我核查了 Agent 把路由数量要求从至少一个提高到至少两个，并在无 API 预算下规划。
+
+2. "实现我的两个路由：`meta_fusion`（TimeFuse-style 自适应融合）与 `disagree_regime`（分歧感知路由），包括注册、`ood_mode`、全池成本口径，且不读取测试标签。" 我核查了符合 `docs/EXTENDING_ROUTERS.md`，以及两个 fit 审计均记录 `labels_read: false`。
+
+3. "对 Seoul Bike 与 Appliances Energy 做三榜排除核查，覆盖 GIFT-Eval、FEV、TIME 完整目录、别名与底层来源，风险高则给出替代。" 我核查了排除核查确实做了，而不只是与 course60 对比。
+
+4. "运行五专家 course60 reproduce，并确认 12 个方法覆盖 60 任务，区分三模型示例与五专家扩展。" 我核查了 12 个方法、60 任务、`task_metrics.csv` 720 行。
+
+5. "缓存或指纹不一致时先报告并给选项；不伪造缓存键、不覆盖旧结果、不用替代预测填榜。" 我核查了第一次五专家失败后旧 FlowState 缓存被归档而非复用。
+
+6. "对两个新数据运行 ood 与 `my_mini_bench`，并从逐样本指标重汇总任务等权 Skill，而不是平均已有 Skill。" 我核查了 mini-bench `case_metrics.csv` 72 行、`task_metrics.csv` 24 行。
+
+7. "运行 grow（K=2/3/4/5、三种加入顺序、每个 K 重新适配）与 latency（insert/load、profile、adapt、route、forecast），保留 `growth.csv`、`growth_costs.csv`、`cold_latency.csv`。" 我核查了 K=5 冷启动约 65–67 s 对 RAES-V 的 5.05 s。
+
+8. "排行榜指标、三专家基线、`task_metrics.csv`、第 5、6 章的表从哪里来？" 我核查了报告表格是源 CSV 的四舍五入摘录，不是在报告里重新计算。
+
+### 7.8 非我原创的参数
+**种子 42/43** 与 **K=2/3/4/5 网格** 是项目默认与作业要求，我接受。`SeasonalNaive SQL 最高的 12 个任务`困难切片与延迟频率样本看起来是项目工具或 Agent 添加的诊断。我没有独立认可 top-12 阈值，应把它视为可变的诊断选择，在把 2.4% 与 4.5% 当作稳健结论前应做敏感性检查。对 H8，若重新预注册，我会要求先达到最低 profile 窗口数，才把 `ood_mode=profile` 视为被检验：只有三个 profile 窗口时，`meta_fusion` 回退到逆 profile-SQL 权重，已不是注册的 Ridge 融合方法，因此 H8 的部分支持反映的是 RAES-V 与 `disagree_regime` 的重画像，而非 `meta_fusion` 的 Ridge 适配。
+
+### 7.9 全池成本口径
+插件路由即使最终只输出一个专家，也按全池专家预测计成本。这是 `docs/EXTENDING_ROUTERS.md` 中的项目规则，不是我的原创观察，Agent 也陈述过。我的贡献是把它采纳为有约束力的报告口径，并防止任何低估成本的说法，这对低分歧下的 `disagree_regime` 尤其重要。它也意味着缓存命中按原始实测批次计费、不记为零成本。诚实的归属是共同 / 项目规则支撑。
+
+### 7.10 初始 Agent 草稿与表格，以及我自己写的部分
+Agent 未经我明确同意生成了报告的初始草稿及其中的表格，因此我不把它当作我自己的工作。**随后我自己仔细核查了所有支撑假设的表格、数据与证据**，对照结果文件。核查之后，**我亲自写了假设的讨论**，即第 8 章的 H1–H8 讨论与相关对比段落，只使用我已验证为真实的表格与证据。
 
 ## 8. 结论、局限与下一步工作
 ### 8.1 对初始假设的逐条回答
@@ -875,9 +925,56 @@ Obtained from: [this path](D:\TSRouteLab_intento3\runs\course60\growth_costs.csv
 ### 6.4 Same Set in Different Orders, and Caching Effects
 At K=5 all methods except TimeRouter yield identical SQL Skill under the three orders because they depend only on the set, not the order; TimeRouter's ordered features change with order. Cache hits during grow reuse the original measured batch attribution rather than zero, so cost curves reflect real measured cost, not a cached-zero artifact.
 
-
 ## 7. AI Collaboration and Personal Contribution
-TODO: Representative prompts, adopted/rejected suggestions and how they were verified, your own model selection, hypotheses, controls, troubleshooting, and improvements. Do not present Agent suggestions as thinking you independently completed.
+I separate in this chapter what I decided myself, what the Agent suggested, and what we edited together, and I avoid presenting Agent suggestions as my own independent thinking. Choices made in other copies of the project are not counted as contributions of this workspace.
+
+### 7.1 Scope of My Contribution
+I originally wrote nine hypotheses before seeing the formal results. At the end I removed one because I did not like it that much, leaving the final set of eight, H1–H8. The Agent only copied them into Chapter 1 at my request, the hypotheses were not proposed or written by the Agent.
+
+My other contributions are the choice of the ordinary route over the LLM/API route, the model, router, and dataset decisions described in 7.1–7.3, the rule that `fit` must not open `labels/`, and the enforcement of full-pool cost accounting in 7.8. The seeds, the K grid, the difficult-slice threshold, and the latency frequency samples are project defaults or Agent-added diagnostics, and I mark them where they affect conclusions in 7.8.
+
+### 7.2 New TSFM Selection: t0-gamma + FlowState-r1.1
+The Agent initially proposed t0-gamma + TTM-r2. I checked that the interface needs `[D,H,9]` quantiles, that TTM-r2 is natively a point forecast, and read the FlowState-r1.1 paper and model card (different family, about 9M parameters, native quantiles, public source, fits the local GPU). I rejected TTM-r2 because intervals would have to be built from legitimate history, adding researcher freedom and possible noise for uncertainty routing, and I chose t0-gamma + FlowState-r1.1. This is a judgment about what the pool needs, not a claim that TTM-r2 is weak; its value as a negative result is acknowledged. The work log's stage 0 records FlowState as the Agent's preferred recommendation, but that reflects the state after my decision; the Agent's initial proposal in conversation was TTM-r2 and I overruled it.
+
+### 7.3 New Router Selection: meta_fusion + disagree_regime
+I reviewed the ordinary route against the LLM/API route and chose the ordinary route to avoid API keys, budget, and environment setup. The Agent withou my explicit consent drafted `profile_sql_select` and `quantile_median`, and I checked how distinct each is from RAES-V's historical error, Granite-IQR's interval width, and TimeRouter's ordered features. I rejected both as not distinct enough, and chose `meta_fusion` (TimeFuse-style learned fusion) and `disagree_regime` (disagreement-aware routing), both with `ood_mode=profile`. I also checked cost semantics: because the generic interface sees full-pool predictions, cost is attributed to the full pool, and even when `disagree_regime` outputs one expert under low disagreement I do not claim only that expert ran. Records are in `configs/router_plugins.yaml` and the method cards.
+
+### 7.4 New Data Selection: Seoul Bike + Appliances Energy
+The Agent proposed Seoul Bike, Appliances Energy, Metro Interstate Traffic, and Beijing PM2.5. I checked the full three-leaderboard catalogs, alias and underlying-source exclusions, the domain, frequency, and covariate differences from course60, and source traceability. I rejected Metro Interstate Traffic because it shares the transport domain with Seoul Bike and gives insufficient diversity, and Beijing PM2.5 because of same-city air-quality source-association risk with GIFT-Eval's `kdd_cup_2018`. I chose Seoul Bike and Appliances Energy.
+
+### 7.5 How My Choices Formed H1–H8
+The eight hypotheses were written by me before experiments, and Chapter 1 contains them. **H1** comes from course60 spanning many frequencies and domains and from pairing a strong generalist with a lightweight complement. **H2** comes from five strong experts making equal-weight hard to beat and from profile SQL being noisy under limited profile windows. **H3** comes from the new datasets differing in domain, frequency, and covariates, so profile mappings and frozen heads may not transfer. **H4** comes from weak or redundant experts still getting weight and from ordered features varying with pool order. **H5** comes from the interface charging full-pool prediction plus profile and adaptation overhead. **H6** comes from the contrast between continuous Ridge fusion and threshold routing. **H7** comes from complementarity being plausible but dominance not. **H8** comes from re-profiling being expected to help while carrying a measurable cost. The ninth hypothesis I had originally written was removed by me at the end because it could be considered redundant.
+
+### 7.6 How I Verified or Corrected AI Suggestions
+I switched from the Agent's TTM-r2 to FlowState-r1.1 after checking quantile support. I source-checked and exclusion-checked each data recommendation, rejected Beijing PM2.5, and avoided two transport datasets. I chose the ordinary route and `meta_fusion` + `disagree_regime`, and withdrew the Agent's two drafted routers. I also required the Agent to report honestly that `fit` receives only legitimate profile error rows and does not open `labels/`. Records are in `report/work_log.md`, `src/tsroute_lab/`, and `reports/router_selfcheck.json`, where both routers record `labels_read: false`.
+
+### 7.7 Representative Prompts and What I Checked
+I include here some of the prompts that shaped the work, simplified from the conversation, and what I checked after each.
+
+1. "Use the ordinary route (no LLM/API), to avoid API keys, budget, and environment setup." I checked that the Agent raised the router requirement from at least one to at least two and planned without an API budget.
+
+2. "Implement my two routers: `meta_fusion` (TimeFuse-style adaptive fusion) and `disagree_regime` (disagreement-aware routing), with registration, `ood_mode`, full-pool cost accounting, and no reading of test labels." I checked conformance to `docs/EXTENDING_ROUTERS.md` and that both fit audits record `labels_read: false`.
+
+3. "Run three-leaderboard exclusion checks on Seoul Bike and Appliances Energy, covering the full GIFT-Eval, FEV, and TIME catalogs, aliases, and underlying sources, with alternatives if risk is high." I checked that the exclusion check was actually done rather than only compared against course60.
+
+4. "Run the five-expert course60 reproduce and confirm all 12 methods cover 60 tasks, separating the three-model example from the five-expert extension." I checked 12 methods, 60 tasks, and `task_metrics.csv` with 720 rows.
+
+5. "On cache or fingerprint mismatch, report first with options; do not fake cache keys, overwrite old results, or use substitute predictions to fill the leaderboard." I checked that after the first five-expert failure the old FlowState cache was archived, not reused.
+
+6. "Run ood on the two new datasets and `my_mini_bench`, and re-aggregate task-equal-weight Skill from per-sample metrics rather than averaging existing Skills." I checked the mini-bench `case_metrics.csv` (72 rows) and `task_metrics.csv` (24 rows).
+
+7. "Run grow (K=2/3/4/5, three addition orders, re-adapt each K) and latency (insert/load, profile, adapt, route, forecast), and keep `growth.csv`, `growth_costs.csv`, `cold_latency.csv`." I checked K=5 cold start of about 65–67 s against 5.05 s for RAES-V.
+
+8. "Where do the leaderboard metrics, the three-expert baseline, `task_metrics.csv`, and the Section 5 and 6 tables come from?" I checked that the report tables are rounded excerpts of the source CSVs, not recomputed in the report.
+
+### 7.8 Parameters I Did Not Originate
+**Seeds 42/43** and the **K=2/3/4/5 grid** are project defaults and assignment requirements, which I accepted. The "12 tasks with the highest SeasonalNaive SQL" difficult slice and the latency frequency samples appear to be project-tool or Agent-added diagnostics. I did not independently endorse the top-12 threshold, and it should be treated as a changeable diagnostic choice with a sensitivity check before treating 2.4% and 4.5% as robust. For H8, if re-registering I would require a minimum number of profile windows before treating `ood_mode=profile` as tested: with only three profile windows, `meta_fusion` fell back to inverse profile-SQL weights and was no longer the registered Ridge fusion method, so H8's partial support reflects RAES-V and `disagree_regime` re-profiling rather than `meta_fusion` Ridge adaptation.
+
+### 7.9 Full-Pool Cost Accounting
+Plugin routers are charged full-pool expert prediction cost even when they output one expert. This is a project rule in `docs/EXTENDING_ROUTERS.md`, not my original observation, and the Agent also stated it. My contribution is adopting it as a binding reporting rule and preventing any wording that would understate cost, which matters especially for `disagree_regime` under low disagreement. It also means cache hits are charged at the original measured batch, not zero. The honest attribution is joint and project-rule-backed.
+
+### 7.10 Initial Agent Draft and Tables, and What I Wrote Myself
+The Agent generated an initial draft of the report and the tables within it without my explicit consent, so I did not treat it as my own work. **I then carefully checked, myself, all the tables, data, and evidence** that back the hypotheses against the result files. After that check **I personally wrote the discussions for the hypotheses**, the H1–H8 discussions in Chapter 8 and the related comparison paragraphs, using only the tables and evidence I had verified as truthful.
 
 ## 8. Conclusions, Limitations, and Next Steps
 ### 8.1 Point-by-Point Answer to the Initial Hypotheses
