@@ -241,7 +241,103 @@ scripts/verify_resources.py --root D:\TSRouteLab_intento3 — 校验通过，共
 
 **失败。** `flowstate_r1` 在 `fev__m5_1M` 的适配器失败（11 个 batch）发生于首次运行，已修复并重跑；更早的 smoke 中 `flowstate_r1` 因 `tsfm_public.__init__` 缺少 `datasets` 失败，日志 `D:\TSRouteLab_intento3\logs\smoke-flowstate_r1.log`，通过子模块加载修复。
 
+## 5. 三榜之外的新数据 mini-bench
+### 5.1 数据集来源、排除、差异、加载器与切分
+**来源。** Seoul Bike 和 Appliances Energy 是两个原始数据集。其来源与数据卡记录在 `submission_cards/data/seoul_bike.md` 和 `submission_cards/data/appliances_energy.md`；加载器配置为 `custom_datasets/seoul_bike.yaml` 和 `custom_datasets/appliances_energy.yaml`。
 
+**三榜排除。** 重新检查了锁定的 GIFT-Eval / FEV / TIME 目录与 HF sha，未发现 seoul / bike / appliances / energydata 条目。三个榜单各自的排除表属于 prepare 输出与加载器配置的一部分；两个数据集均不在三者中的任何一个。
+
+**与最相似 course60 任务的差异。** Seoul Bike 最接近的 course60 任务是道路流量/出租车类序列；Seoul Bike 是首尔小时租赁需求，带天气与运营日字段。Appliances Energy 最接近的 course60 任务是多客户周频用电或变压器侧序列；Appliances Energy 是单户 10 分钟电器负荷，带室内多房间温湿度。
+
+**加载器与切分。** 两个数据集的加载器、三榜排除表和 prepare 均已完成：
+- Seoul Bike：prepare 后 7 个 case，指纹 `d556c80a8db0953db65628f54600a74fa31ac6b293cc4982cf7f551437d284e5`，测试起点 `2018-11-28 00:00:00`。
+- Appliances Energy：prepare 后 7 个 case，指纹 `bd6351fb4ed503d9d9bc32dd9a39a009933ac6ef2f7f017a1614e730ccb787ca`，测试起点 `2016-05-24 18:10:00`。
+
+每个数据集的历史预算为 1 个 CV 窗和 3 个 profile 窗，测试窗 3 个。五个专家和 SeasonalNaive 各写出 7 个预测。
+
+**预训练重叠。** 不在三榜中不等于五个专家预训练时未见过该序列；与这两个数据集的预训练重叠无法确认也无法排除。
+
+### 5.2 条件、命令与记录
+ood 在五专家 course60 运行之后执行，继承 `reports/latest_run.json` 中的池 `67a01f21ae09`。适配条件见各目录 `ood_protocol.json` 与 `plugin_manifest.json`：
+- TimeRouter：冻结 course60 头，checkpoint sha256 `7038722bdc9f341f46269071fda36e2bcaa296fe18cabb2fe9355709a7d0b2b2`，本轮 fit 为 0。
+- RAES-V：在目标数据合法历史上重画像。
+- Granite-IQR：免训练。
+- `meta_fusion` 与 `disagree_regime`：`ood_mode=profile`。每个新数据只有 3 个 profile case，`meta_fusion` 因此没有训练 Ridge（`trained_ridge=false`），回退到 profile SQL 逆权重。
+
+命令与记录：
+- `scripts/run_recorded.py --root D:\TSRouteLab_intento3 ood --config custom_datasets\seoul_bike.yaml`，退出码 0，墙钟 102.36 s。`acceptance/20261228T115833Z_ood.json`
+- `scripts/run_recorded.py --root D:\TSRouteLab_intento3 ood --config custom_datasets\appliances_energy.yaml`，退出码 0，墙钟 83.82 s。`acceptance/20261228T120047Z_ood.json`
+- `scripts/run_recorded.py --root D:\TSRouteLab_intento3 mini-bench --datasets seoul_bike appliances_energy --name my_mini_bench`，退出码 0，墙钟 4.00 s。`acceptance/20261228T120236Z_mini-bench.json`
+
+### 5.3 Seoul Bike
+**排行榜。** 12 个方法，1 个任务，每个方法 3 个 test case。
+
+| 排名 | 方法          | SQL_Skill | MASE_Skill | Win_Rate_SQL |
+| ---: | --------------- | --------: | ---------: | -----------: |
+|    1 | flowstate_r1    |   0.77962 |    0.23896 |      1.00000 |
+|    2 | disagree_regime |   0.77144 |    0.33219 |      0.90909 |
+|    3 | raes_v          |   0.76558 |    0.32283 |      0.77273 |
+|    4 | t0gamma         |   0.76558 |    0.32283 |      0.77273 |
+|    5 | chronos2        |   0.75349 |    0.18635 |      0.63636 |
+|    6 | timerouter      |   0.72901 |    0.24167 |      0.54545 |
+|    7 | granite_iqr     |   0.72842 |    0.24014 |      0.45455 |
+|    8 | meta_fusion     |   0.72835 |    0.24106 |      0.36364 |
+|    9 | equal_weight    |   0.72807 |    0.23938 |      0.27273 |
+|   10 | timesfm25       |   0.59111 |   -0.32516 |      0.18182 |
+|   11 | timestral       |   0.46358 |   -0.70141 |      0.09091 |
+|   12 | SeasonalNaive   |   0.00000 |    0.00000 |      0.00000 |
+
+来源：[此路径](D:\TSRouteLab_intento3\runs\seoul_bike\ood\67a01f21ae09\leaderboard.csv)
+
+最佳单模型：`flowstate_r1`。最佳路由 `disagree_regime` 低于它 0.00818。RAES-V 三个测试窗都选 `t0gamma`。`disagree_regime` 阈值 0.092：1 次高分歧走中位数，2 次低分歧选 `t0gamma`。冻结 TimeRouter 三个测试窗都 gated 到 `chronos2`。
+
+迁移增益与适配成本：全池历史预测归因 13.67 s，insert 合计 48.05 s；RAES-V fit 0.107 s，`meta_fusion` fit 0.152 s，`disagree_regime` fit 0.005 s。插件方法 forecast 归因均值 3.418 s，RAES-V 为 0.419 s。缓存命中仍按原始实测批次归因，不记为零成本。
+
+### 5.4 Appliances Energy
+**排行榜。** 12 个方法，1 个任务，每个方法 3 个 test case。
+
+| 排名 | 方法          | SQL_Skill | MASE_Skill | Win_Rate_SQL |
+| ---: | --------------- | --------: | ---------: | -----------: |
+|    1 | timestral       |   0.32101 |    0.14469 |      1.00000 |
+|    2 | t0gamma         |   0.30978 |    0.13536 |      0.90909 |
+|    3 | meta_fusion     |   0.30052 |    0.12604 |      0.81818 |
+|    4 | timerouter      |   0.30044 |    0.12528 |      0.72727 |
+|    5 | granite_iqr     |   0.30042 |    0.12517 |      0.63636 |
+|    6 | equal_weight    |   0.30019 |    0.12500 |      0.54545 |
+|    7 | disagree_regime |   0.29993 |    0.13661 |      0.45455 |
+|    8 | chronos2        |   0.26404 |    0.07259 |      0.36364 |
+|    9 | flowstate_r1    |   0.26131 |    0.12595 |      0.22727 |
+|   10 | raes_v          |   0.26131 |    0.12595 |      0.22727 |
+|   11 | timesfm25       |   0.21501 |    0.06921 |      0.09091 |
+|   12 | SeasonalNaive   |   0.00000 |    0.00000 |      0.00000 |
+来源：[此路径](D:\TSRouteLab_intento3\runs\appliances_energy\ood\67a01f21ae09\leaderboard.csv)
+
+最佳单模型：`timestral`。最佳路由 `meta_fusion` 低于它 0.02049。RAES-V 三个测试窗都选 `flowstate_r1`，因此与该单模型同分。`disagree_regime` 阈值 0.074；3 个测试窗全部高分歧，走专家中位数。
+
+迁移增益与适配成本：全池历史预测归因 6.10 s，insert 合计 45.25 s；RAES-V fit 0.118 s，`meta_fusion` fit 0.093 s，`disagree_regime` fit 0.009 s。
+
+### 5.5 mini-bench 汇总
+`mini-bench` 从两个数据集的逐样本 `case_metrics.csv` 重新汇总任务等权 Skill，不平均已有 Skill。清单：`D:\TSRouteLab_intento3\runs\my_mini_bench\mini_bench\67a01f21ae09\mini_bench_manifest.json`。2 个任务，12 个方法，`case_metrics.csv` 72 行，`task_metrics.csv` 24 行。若把两个数据集已有 SQL Skill 做算术平均，`disagree_regime` 会得到 0.53568，而重汇总结果是 0.59999，二者不同。
+
+**排行榜。**
+
+| 排名 | 方法 | SQL_Skill | MASE_Skill | 任务数 |
+|---:|---|---:|---:|---:|
+| 1 | disagree_regime | 0.59999 | 0.24067 | 2 |
+| 2 | t0gamma | 0.59775 | 0.23481 | 2 |
+| 3 | flowstate_r1 | 0.59653 | 0.18441 | 2 |
+| 4 | raes_v | 0.58387 | 0.23066 | 2 |
+| 5 | chronos2 | 0.57407 | 0.13133 | 2 |
+| 6 | timerouter | 0.56460 | 0.18555 | 2 |
+| 7 | granite_iqr | 0.56412 | 0.18468 | 2 |
+| 8 | meta_fusion | 0.56410 | 0.18558 | 2 |
+| 9 | equal_weight | 0.56377 | 0.18419 | 2 |
+| 10 | timesfm25 | 0.43345 | -0.11061 | 2 |
+| 11 | timestral | 0.39649 | -0.20633 | 2 |
+| 12 | SeasonalNaive | 0.00000 | 0.00000 | 2 |
+来源：[此路径](D:\TSRouteLab_intento3\runs\my_mini_bench\mini_bench\67a01f21ae09\leaderboard.csv)
+
+汇总后最佳单模型是 `t0gamma`（0.59775），最佳路由是 `disagree_regime`（0.59999），迁移增益约 0.00223。冻结 TimeRouter 为 0.56460，低于重画像的 `disagree_regime` 和 RAES-V，但略高于未训成 Ridge 的 `meta_fusion`。
 
 
 
@@ -486,11 +582,6 @@ Obtained from: [this path](D:\TSRouteLab_intento3\runs\course60\reproduce\67a01f
 
 **Failures.** `flowstate_r1` `fev__m5_1M` adapter failures (11 batches) in first run, fixed and rerun; earlier smoke `flowstate_r1` failed on missing `datasets` in `tsfm_public.__init__`, log `D:\TSRouteLab_intento3\logs\smoke-flowstate_r1.log`, fixed by submodule loading.
 
-
-## 5. New-Data Mini-Bench Outside the Three Leaderboards
-TODO: Original sources of at least two datasets, table of exclusions from each of the three leaderboards, obvious differences from the tasks most similar to course60, loaders and splits.
-TODO: All method results for each dataset and the summary, frozen/reprofiled conditions, transfer gains and adaptation costs; clearly state where pretraining overlap cannot be confirmed.
-
 ## 5. New-Data Mini-Bench Outside the Three Leaderboards
 ### 5.1 Dataset Sources, Exclusions, Differences, Loaders, and Splits
 **Sources.** Seoul Bike and Appliances Energy are the two original datasets. Their provenance and data cards are recorded in `submission_cards/data/seoul_bike.md` and `submission_cards/data/appliances_energy.md`; the loader configs are `custom_datasets/seoul_bike.yaml` and `custom_datasets/appliances_energy.yaml`.
@@ -571,29 +662,81 @@ Transfer gain and adaptation cost: full-pool historical forecast attribution 6.1
 
 **Leaderboard.**
 
-| rank | method | SQL_Skill | MASE_Skill | tasks |
-|---:|---|---:|---:|---:|
-| 1 | disagree_regime | 0.59999 | 0.24067 | 2 |
-| 2 | t0gamma | 0.59775 | 0.23481 | 2 |
-| 3 | flowstate_r1 | 0.59653 | 0.18441 | 2 |
-| 4 | raes_v | 0.58387 | 0.23066 | 2 |
-| 5 | chronos2 | 0.57407 | 0.13133 | 2 |
-| 6 | timerouter | 0.56460 | 0.18555 | 2 |
-| 7 | granite_iqr | 0.56412 | 0.18468 | 2 |
-| 8 | meta_fusion | 0.56410 | 0.18558 | 2 |
-| 9 | equal_weight | 0.56377 | 0.18419 | 2 |
-| 10 | timesfm25 | 0.43345 | -0.11061 | 2 |
-| 11 | timestral | 0.39649 | -0.20633 | 2 |
-| 12 | SeasonalNaive | 0.00000 | 0.00000 | 2 |
+| rank | method          | SQL_Skill | MASE_Skill | tasks |
+| ---: | --------------- | --------: | ---------: | ----: |
+|    1 | disagree_regime |   0.59999 |    0.24067 |     2 |
+|    2 | t0gamma         |   0.59775 |    0.23481 |     2 |
+|    3 | flowstate_r1    |   0.59653 |    0.18441 |     2 |
+|    4 | raes_v          |   0.58387 |    0.23066 |     2 |
+|    5 | chronos2        |   0.57407 |    0.13133 |     2 |
+|    6 | timerouter      |   0.56460 |    0.18555 |     2 |
+|    7 | granite_iqr     |   0.56412 |    0.18468 |     2 |
+|    8 | meta_fusion     |   0.56410 |    0.18558 |     2 |
+|    9 | equal_weight    |   0.56377 |    0.18419 |     2 |
+|   10 | timesfm25       |   0.43345 |   -0.11061 |     2 |
+|   11 | timestral       |   0.39649 |   -0.20633 |     2 |
+|   12 | SeasonalNaive   |   0.00000 |    0.00000 |     2 |
 Obtained from: [this path](D:\TSRouteLab_intento3\runs\my_mini_bench\mini_bench\67a01f21ae09\leaderboard.csv)
 
 After aggregation, the best single model is `t0gamma` (0.59775) and the best router is `disagree_regime` (0.59999), a transfer gain of about 0.00223. Frozen TimeRouter is 0.56460, below re-profiled `disagree_regime` and RAES-V, but slightly above `meta_fusion` without a trained Ridge.
 
-
-
 ## 6. Model Pool Growth and Serving Cost
-TODO: Include three orders of adding new experts and K=2/3/4/5; effectiveness and cost curves for all methods.
-TODO: insert/profile/adapt/route/forecast, real cold start, same set in different orders, caching effects; for the API route add call volume, token/billing volume, fees, failure retries, and fallback.
+Command: `scripts/run_recorded.py --root D:\TSRouteLab_intento3 grow --models chronos2 timesfm25 timestral t0gamma flowstate_r1`, exit code 0, wall clock 3993.95 s. Record: `acceptance/20261228T120301Z_grow.json`. grow reuses the existing course60 prediction cache; cache hits are not written as zero cost, and insert/profile/forecast are still attributed to the original measurements.
+
+`growth.csv` has 126 rows, covering canonical / seed42 / seed43 and K=2/3/4/5. Each pool has 60 tasks. K=2 has 9 methods, K=3 has 10, K=4 has 11, K=5 has 12. `growth_costs.csv` has 60 rows, 5 routers per pool. Each K is re-adapted and does not inherit the previous pool's trained head.
+
+### 6.1 Three Addition Orders (K=2/3/4/5)
+The three orders end with the same final set but different ordered lists:
+
+- canonical: `chronos2, timesfm25, timestral, t0gamma, flowstate_r1`
+- seed42: `flowstate_r1, timestral, t0gamma, timesfm25, chronos2`
+- seed43: `flowstate_r1, timesfm25, timestral, chronos2, t0gamma`
+
+### 6.2 Effectiveness: Router SQL Skill as K Changes
+
+| Method          | Order     | SQL_Skill (K=2) | SQL_Skill (K=3) | SQL_Skill (K=4) | SQL_Skill (K=5) | Strictly increasing |
+| --------------- | --------- | --------------: | --------------: | --------------: | --------------: | ------------------- |
+| timerouter      | canonical |         0.40952 |         0.42096 |         0.42524 |         0.43262 | Yes                 |
+| timerouter      | seed42    |         0.42409 |         0.43280 |         0.43239 |         0.43170 | No                  |
+| timerouter      | seed43    |         0.41328 |         0.42914 |         0.42800 |         0.43144 | No                  |
+| meta_fusion     | canonical |         0.40681 |         0.41824 |         0.42464 |         0.42864 | Yes                 |
+| meta_fusion     | seed42    |         0.42674 |         0.43371 |         0.43005 |         0.42864 | No                  |
+| meta_fusion     | seed43    |         0.41378 |         0.42458 |         0.42424 |         0.42864 | No                  |
+| equal_weight    | canonical |         0.40661 |         0.41765 |         0.42412 |         0.42823 | Yes                 |
+| equal_weight    | seed42    |         0.42664 |         0.43371 |         0.42963 |         0.42823 | No                  |
+| equal_weight    | seed43    |         0.41329 |         0.42404 |         0.42381 |         0.42823 | No                  |
+| raes_v          | canonical |         0.40029 |         0.41697 |         0.42263 |         0.42565 | Yes                 |
+| raes_v          | seed42    |         0.41573 |         0.42737 |         0.42762 |         0.42565 | No                  |
+| raes_v          | seed43    |         0.39993 |         0.41856 |         0.41728 |         0.42565 | No                  |
+| disagree_regime | canonical |         0.39928 |         0.41459 |         0.42026 |         0.42463 | Yes                 |
+| disagree_regime | seed42    |         0.42474 |         0.42803 |         0.42887 |         0.42463 | No                  |
+| disagree_regime | seed43    |         0.40152 |         0.42418 |         0.42156 |         0.42463 | No                  |
+| granite_iqr     | canonical |         0.40632 |         0.41740 |         0.42346 |         0.42406 | Yes                 |
+| granite_iqr     | seed42    |         0.42240 |         0.42886 |         0.42551 |         0.42406 | No                  |
+| granite_iqr     | seed43    |         0.40993 |         0.42043 |         0.41970 |         0.42406 | No                  |
+
+At K=5, all methods except TimeRouter have the same SQL Skill under the three orders. TimeRouter is canonical 0.43262, seed42 0.43170, seed43 0.43144. Order differences in the same final set change only TimeRouter's ordered feature representation and cannot be used to claim continual-learning forgetting.
+
+For seed42 at K=3 (`flowstate_r1, timestral, t0gamma`), equal-weight and `meta_fusion` reach 0.43371, higher than the final K=5 values 0.42823 / 0.42864. After adding `timesfm25` and `chronos2`, several routers' skill decreases. The best router gain over the best single model at canonical K=3 is only 0.00066.
+
+### 6.3 Cost Curves for All Methods (K=5, canonical)
+Taken from `growth_costs.csv`:
+
+| method          | insert new expert (seconds) | profile full pool (seconds) | adapt (seconds) | mean route (seconds) | mean forecast attribution (seconds) | mean cold start (seconds) |
+| --------------- | --------------------------: | --------------------------: | --------------: | -------------------: | ----------------------------------: | ------------------------: |
+| raes_v          |                        2.72 |                      867.03 |           0.092 |             0.000009 |                              0.0297 |                      5.05 |
+| granite_iqr     |                        2.72 |                        0.00 |           0.000 |             0.000435 |                              0.1973 |                     65.15 |
+| timerouter      |                        2.72 |                     1200.61 |          206.26 |             0.019521 |                              0.1973 |                     67.12 |
+| meta_fusion     |                        2.72 |                     1200.61 |          330.54 |             0.000967 |                              0.1973 |                     66.31 |
+| disagree_regime |                        2.72 |                     1200.61 |           13.79 |             0.000376 |                              0.1973 |                     65.99 |
+
+**Cost components.** insert (new expert) 2.72 s for all routers; profile full-pool ranges 0.00 s (Granite-IQR, training-free) to 1200.61 s (TimeRouter, `meta_fusion`, `disagree_regime`), RAES-V 867.03 s; adapt ranges 0.000 s to 330.54 s; route mean is sub-millisecond to ~0.02 s; forecast attribution is 0.1973 s for full-pool routers vs 0.0297 s for RAES-V (about 6.6×).
+
+**Cold start (real, no prediction cache hits).** Latency command: `scripts/run_recorded.py --root D:\TSRouteLab_intento3 latency --models chronos2 timesfm25 timestral t0gamma flowstate_r1`, exit code 0, wall clock 4199.25 s. Record: `acceptance/20261228T131013Z_latency.json`. `cold_latency.csv` has 100 rows: K=2/3/4/5, 5 routers, 5 frequency samples, decision JSONs complete. Protocol: new expert process, no prediction cache hits; CPU routing head and historical profile already prepared. At K=5, full-pool routers average about 65–67 s cold start; RAES-V about 5.05 s because it loads only the one expert selected from history. route itself is far smaller than expert cold start.
+
+### 6.4 Same Set in Different Orders, and Caching Effects
+At K=5 all methods except TimeRouter yield identical SQL Skill under the three orders because they depend only on the set, not the order; TimeRouter's ordered features change with order. Cache hits during grow reuse the original measured batch attribution rather than zero, so cost curves reflect real measured cost, not a cached-zero artifact.
+
 
 ## 7. AI Collaboration and Personal Contribution
 TODO: Representative prompts, adopted/rejected suggestions and how they were verified, your own model selection, hypotheses, controls, troubleshooting, and improvements. Do not present Agent suggestions as thinking you independently completed.
