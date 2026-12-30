@@ -26,6 +26,9 @@ Treat $\widehat{\gamma}(0) = 7/3$, $r_1 = 5/7$ and $r_2 = 5/14$ as sample moment
 #### Solution
 
 
+
+
+
 ## Question 2
 #### Statement
 Assume $|\theta| < 1$ and that the infinite observation history through time $t$ is available. Derive an inverse representation for $\varepsilon_t$ in terms of observations. Hence express the one-step best linear forecast $\widehat{Y}_{t+1|t}^{\text{lin}}$ using observations only, and derive its error variance. Treat parameters as known.
