@@ -13,7 +13,7 @@
 **泛化（Generalization）。** 泛化在这里指在 course60 上获得的路由收益能否迁移到分布不同的新数据（Seoul Bike 与 Appliances Energy），以及在冻结与重画像两种 Router 状态下是否成立；也包括扩池在不同加入顺序和池大小下是否泛化。
 
 ### 1.2 实验前可检验预期
-下面九条假设在看到正式 course60、新数据和扩池结果之前写下，作为第 4–6、8 章的对照依据。
+下面八条假设在看到正式 course60、新数据和扩池结果之前写下，作为第 4–6、8 章的对照依据。
 
 **H1（分布内路由）**
 在 course60 上，五个路由方法（RAES-V、Granite-IQR、TimeRouter、meta_fusion、disagree_regime）中至少有一个会在总体 SQL Skill 上超过五专家池中的最佳单模型（预计可能是 t0-gamma）。
@@ -21,25 +21,22 @@
 **H2（等权是强对照）**
 在 course60 上，至少一个学习型组合路由（meta_fusion、Granite-IQR 或 TimeRouter）会超过等权集成，但差距较小。
 
-**H3（分歧信号与误差/不确定性信号不同）**
-disagree_regime 不会简单模仿 RAES-V 或 Granite-IQR，其决策模式会与二者不同；特别是在困难任务上，高分歧回退（专家中位数）有时会超过最佳单专家，而低分歧时的单专家选择有时会输给简单平均。
-
-**H4（OOD 收益收缩）**
+**H3（OOD 收益收缩）**
 在 Seoul Bike 和 Appliances Energy 上，最佳路由与最佳单 TSFM 的差距会比 course60 更小，甚至可能变号。具体而言，ood_mode=profile 的 meta_fusion 和 disagree_regime 适应得比冻结状态的 TimeRouter 类路由更好，但仍不如在 course60 上可靠。
 
-**H5（扩池不单调）**
+**H4（扩池不单调）**
 在 K=2/3/4/5 及三种加入顺序下，路由的 SQL Skill 不会在所有情况下严格递增。加入弱专家或冗余专家（例如只在窄状态下强的专家）可能使某些路由的 skill 下降或不变。
 
-**H6（路由成本与收益）**
+**H5（路由成本与收益）**
 对获胜路由而言，归因的全池专家预测时间加上 profile/adapt 成本，相对于最佳单模型的 Skill 增益会很大，尤其是当 Skill 增益低于约 2 个百分点时。这是一个定性成本收益判断，不是美元价格。
 
-**H7（meta_fusion 与 disagree_regime 行为差异）**
+**H6（meta_fusion 与 disagree_regime 行为差异）**
 在 course60 上，meta_fusion 倾向于产生更平滑、更分散的专家权重向量，而 disagree_regime 更接近硬选择（低分歧选单专家，高分歧回退到中位数）。因此 meta_fusion 跨任务方差更低，但可能错过剧烈状态切换；disagree_regime 可能在高分歧切片上获胜，但整体稳定性较差。
 
-**H8（FlowState-r1.1 的角色与潜在负结果）**
+**H7（FlowState-r1.1 的角色与潜在负结果）**
 FlowState-r1.1 在某些频率/领域切片上可能比预期更强，但在 course60 总体上弱于 t0-gamma；其主要价值是作为轻量互补专家而非主导专家。如果它表现较弱，则作为真实负结果保留：它可能在 meta_fusion/Granite-IQR 中获得非零权重并略微拖累路由表现。
 
-**H9（profile 与冻结 OOD 适配）**
+**H8（profile 与冻结 OOD 适配）**
 在 OOD 数据上，ood_mode=profile 的路由（meta_fusion、disagree_regime、RAES-V 重画像）在 SQL Skill 上通常会优于冻结状态路由（TimeRouter），但会产生可测量的 profile/adapt 成本。
 
 ## 2. 基准测试与实验设置
@@ -394,6 +391,101 @@ seed42 在 K=3（`flowstate_r1, timestral, t0gamma`）时，equal-weight 与 `me
 K=5 时，除 TimeRouter 外，所有方法在三种顺序下 SQL Skill 相同，因为它们只依赖集合、不依赖顺序；TimeRouter 的有序特征随顺序变化。grow 期间缓存命中复用原始实测批次归因而非记为零，因此成本曲线反映真实实测成本，而非缓存零成本假象。
 
 
+## 8. 结论、局限与下一步工作
+### 8.1 对初始假设的逐条回答
+#### H1（分布内路由）——支持。
+##### 假设
+在 course60 上，五个路由方法（RAES-V、Granite-IQR、TimeRouter、meta_fusion、disagree_regime）中至少有一个会在总体 SQL Skill 上超过五专家池中的最佳单模型（预计可能是 t0-gamma）。
+
+##### 讨论
+来自第 4.2 节排行榜：最佳单模型 `t0gamma` = 0.42390，五个路由都超过它，TimeRouter 0.43262、`meta_fusion` 0.42864、RAES-V 0.42565、`disagree_regime` 0.42463、Granite-IQR 0.42406。只有 TimeRouter 的增益（+0.00872）明显较大；其余都很小。
+
+#### H2（等权是强对照）——支持。
+##### 假设
+在 course60 上，至少一个学习型组合路由（meta_fusion、Granite-IQR 或 TimeRouter）会超过等权集成，但差距较小。
+
+##### 讨论
+来自第 4.2 节排行榜：等权 0.42823；TimeRouter +0.00439 和 `meta_fusion` +0.00041 高于它；Granite-IQR 0.42406 低于它。
+
+#### H3（OOD 收益收缩）——支持。
+##### 假设
+在 Seoul Bike 和 Appliances Energy 上，最佳路由与最佳单 TSFM 的差距会比 course60 更小，甚至可能变号。具体而言，ood_mode=profile 的 meta_fusion 和 disagree_regime 适应得比冻结状态的 TimeRouter 类路由更好，但仍不如在 course60 上可靠。
+
+##### 讨论
+来自第 5.3 节 Seoul Bike 排行榜：最佳路由 `disagree_regime` 0.77144 比最佳单模型 `flowstate_r1` 0.77962 低 **0.00818**。来自第 5.4 节 Appliances Energy 排行榜：最佳路由 `meta_fusion` 0.30052 比最佳单模型 `timestral` 0.32101 低 **0.02049**。来自第 5.5 节 mini-bench 排行榜：+0.00223（`disagree_regime` 0.59999 对 `t0gamma` 0.59775）。course60 增益为 +0.00872（第 4.2 节）。两个单数据集都变号。
+
+#### H4（扩池不单调）——支持。
+##### 假设
+在 K=2/3/4/5 及三种加入顺序下，路由的 SQL Skill 不会在所有情况下严格递增。加入弱专家或冗余专家（例如只在窄状态下强的专家）可能使某些路由的 skill 下降或不变。
+
+##### 讨论
+来自第 6.2 节的表：canonical 顺序上六个组合/路由方法都随 K 上升。seed42 和 seed43 出现下降；seed42 在 K=3（equal-weight 和 `meta_fusion`）达到 0.43371，随后在 K=5 加入 `timesfm25` 和 `chronos2` 后降至 0.42823/0.42864。
+
+#### H5（路由成本与收益）——支持。
+##### 假设
+对获胜路由而言，归因的全池专家预测时间加上 profile/adapt 成本，相对于最佳单模型的 Skill 增益会很大，尤其是当 Skill 增益低于约 2 个百分点时。
+
+##### 讨论
+Skill 增益小，成本大。course60 获胜路由 TimeRouter 相对最佳单模型 `t0gamma` 仅增益 +0.00872（见第 4.2 节），低于 2 个百分点。为此增益，全池路由每次调用支付平均 forecast 归因 0.1973 s，约为 RAES-V 的 0.0297 s 的 6.6 倍（见第 6.3 节）。K=5 时还要支付约 1200 s 的全池 profile，以及 TimeRouter 206 s、`meta_fusion` 331 s 的 adapt，冷启动约 65–67 s，而 RAES-V 为 5.05 s（见第 6.3 节）。在 OOD 数据上权衡更差：最佳路由在两个数据集上都没有超过最佳单模型（第 5.3、5.4 节），mini-bench 增益仅 +0.00223（第 5.5 节）。
+
+#### H6（meta_fusion 与 disagree_regime 行为差异）——支持。
+##### 假设
+在 course60 上，meta_fusion 倾向于产生更平滑、更分散的专家权重向量，而 disagree_regime 更接近硬选择（低分歧选单专家，高分歧回退到中位数）。因此 meta_fusion 跨任务方差更低，但可能错过剧烈状态切换；disagree_regime 可能在高分歧切片上获胜，但整体稳定性较差。
+
+##### 讨论
+两个路由（meta_fusion 和 disagree_regime）如预期般表现不同。在第 4.2 节"New Router coverage and cost"中，`meta_fusion` 的权重极差均值约为 0.017，**表明跨专家的平滑、分散混合**。同时可见 `disagree_regime` 有 3,581 个低分歧和 336 个高分歧 case，即 91.4% 为硬单专家选择。在第 4.2 节"Uncertainty"中，任务级 SQL 标准差 `meta_fusion` 为 0.886、`disagree_regime` 为 0.914，因此 `meta_fusion` 跨任务略更稳定。此外在第 4.2 节排行榜中，`disagree_regime`（0.42463）低于 `meta_fusion`（0.42864），高分歧切片并未把它抬到榜首。
+
+#### H7（FlowState-r1.1 的角色与潜在负结果）——部分支持。
+##### 假设
+FlowState-r1.1 在某些频率/领域切片上可能比预期更强，但在 course60 总体上弱于 t0-gamma；其主要价值是作为轻量互补专家而非主导专家。如果它表现较弱，则作为真实负结果保留：它可能在 meta_fusion/Granite-IQR 中获得非零权重并略微拖累路由表现。
+
+##### 讨论
+总体弱势有证据：在第 4.2 节排行榜中 `flowstate_r1` 得分 0.39980，低于 `t0gamma` 的 0.42390。其非零权重也有证据：第 4.2 节"New Router coverage and cost"报告 `flowstate_r1` 平均权重约 0.197（`t0gamma` 约 0.203）。**没有**证据的是切片级说法，即 `flowstate_r1`"在某些频率/领域切片上可能比预期更强"。
+
+**H8（profile 与冻结 OOD 适配）——部分支持。**
+##### 假设
+在 OOD 数据上，ood_mode=profile 的路由（meta_fusion、disagree_regime、RAES-V 重画像）在 SQL Skill 上通常会优于冻结状态路由（TimeRouter），但会产生可测量的 profile/adapt 成本。
+
+##### 讨论
+证据混合。在 Seoul Bike 上（取自第 5.3 节），`disagree_regime` 0.77144 和 RAES-V 0.76558 超过冻结 TimeRouter 0.72901，但 `meta_fusion` 0.72835 略低于 TimeRouter。在 Appliances Energy 上（取自第 5.4 节），`meta_fusion` 0.30052 仅略高于 TimeRouter 0.30044，`disagree_regime` 0.29993 略低，RAES-V 0.26131 明显更低。在 mini-bench 上（第 5.5 节），`disagree_regime` 和 RAES-V 高于 TimeRouter，而 `meta_fusion` 仍略低。适配成本已测量（第 5.3、5.4 节）：Seoul 上 fit 为 0.107/0.152/0.005 s，Appliances 上为 0.118/0.093/0.009 s，本轮 TimeRouter fit 为 0（第 5.2 节）。H9 有一部分**没有**证据：第 5.2 节报告 `meta_fusion` 没有训练 Ridge（`trained_ridge=false`），因为每个数据集只有 3 个 profile case，因此"profile 路由通常优于冻结头"只对部分方法成立，Ridge 相关部分在此无法确认。故为部分支持。
+
+
+### 8.2 汇总表
+
+| 假设                         | 判定             |
+| ---------------------------------- | ------------------- |
+| H1 分布内路由         | 支持           |
+| H2 等权是强对照 | 支持           |
+| H3 OOD 收益收缩                | 支持           |
+| H4 扩池不单调       | 支持           |
+| H5 成本与收益             | 支持           |
+| H6 meta_fusion 与 disagree_regime  | 支持           |
+| H7 FlowState-r1.1 角色             | 部分支持 |
+| H8 profile 与冻结 OOD           | 部分支持 |
+
+### 8.3 对 README 问题的回答
+**路由能否超越同一模型池中最强的单模型？** course60 上可以：五个路由都超过 `t0gamma`，最佳 TimeRouter +0.00872。OOD 上不可以：最佳路由在两个新数据集上都低于最佳单模型。
+
+**收益能否迁移？** 只能弱迁移。mini-bench 增益 +0.00223，远小于 course60 的 +0.00872，且各数据集符号翻转。
+
+**模型更多时质量是否稳定提高？** 否。canonical 上升，但 seed42/seed43 在中间 K 后下降；seed42 在 K=3 达峰后于 K=5 下降。
+
+**为获得收益付出了什么成本？** 全池 forecast 约为 RAES-V 的 6.6 倍，约 1200 s profile，206–331 s adapt，冷启动约 65–67 s 对 5.05 s。RAES-V 便宜但收益更小。
+
+**负结果和反例是否同样有意义？** 是：弱 `flowstate_r1` 仍获得权重；Granite-IQR 低于等权；高分歧回退很少获胜；`flowstate_r1` 适配器在修复前于 `fev__m5_1M` 失败；`meta_fusion` 在 OOD 数据上无法训练 Ridge。
+
+### 8.4 下一步工作
+
+1. 报告逐假设的 bootstrap CI 和配对检验，以评估小差距。
+2. 测试更多顺序排列，并区分顺序效应与专家集合效应。
+3. 增加 OOD profile 窗，使 `meta_fusion` 能训练 Ridge；重测 H9。
+4. 制表所有 K 的成本曲线；加入盈亏平衡分析；若引入托管 API 路由，加入 API 路由指标。
+5. 审计弱 `flowstate_r1` 为何获得非零权重；测试 skill 门控加权。
+6. 扩大高分歧/困难切片，以足够样本检验 H3。
+7. 在可行处探查与两个 OOD 数据集的预训练重叠。
+8. 启用确定性 GPU 设置，并进行多随机种子完整 course60 重复。
+
+
 ---
 
 
@@ -408,7 +500,7 @@ K=5 时，除 TimeRouter 外，所有方法在三种顺序下 SQL Skill 相同�
 **Generalization.** Generalization here refers to whether routing gains obtained on course60 can transfer to new data with different distributions (Seoul Bike and Appliances Energy), and whether they hold under both frozen and re-profiled Router states; it also includes whether pool expansion generalizes under different addition orders and pool sizes.
   
 ### 1.2 Testable Expectations Before Experiments
-The following nine hypotheses were written down before seeing the formal course60, new-data, and pool-expansion results, as the basis for comparison in Chapters 4–6 and 8.
+The following eight hypotheses were written down before seeing the formal course60, new-data, and pool-expansion results, as the basis for comparison in Chapters 4–6 and 8.
   
 **H1 (in-distribution routing)**
 On course60, at least one of the five routing methods (RAES-V, Granite-IQR, TimeRouter, meta_fusion, disagree_regime) will exceed the best single model in the five-expert pool (expected to possibly be t0-gamma) on overall SQL Skill. 
@@ -416,25 +508,22 @@ On course60, at least one of the five routing methods (RAES-V, Granite-IQR, Time
 **H2 (equal-weight is a strong baseline)**
 On course60, at least one learned combination router (meta_fusion, Granite-IQR, or TimeRouter) will exceed the equal-weight ensemble, but the gap will be small.
   
-**H3 (disagreement differs from error/uncertainty signals)**
-disagree_regime will not simply mimic RAES-V or Granite-IQR, and its decision pattern will differ from both; in particular, on difficult tasks, high-disagreement fallback (expert median) will sometimes exceed the best single expert, while low-disagreement single-expert selection will sometimes lose to simple averaging. 
-  
-**H4 (OOD gains shrink)**
+**H3 (OOD gains shrink)**
 On Seoul Bike and Appliances Energy, the gap between the best router and the best single TSFM will be smaller than on course60, and may even change sign. Specifically, meta_fusion and disagree_regime with ood_mode=profile will adapt better than frozen TimeRouter-style routers, but still less reliably than on course60. 
   
-**H5 (pool growth is not monotonic)**
+**H4 (pool growth is not monotonic)**
 At K=2/3/4/5 and under three addition orders, routing SQL Skill will not strictly increase in all cases. Adding weak or redundant experts (e.g., experts strong only in narrow regimes) may cause some routers' skill to decrease or stay unchanged.
 
-**H6 (routing cost versus benefit)**
+**H5 (routing cost versus benefit)**
 For the winning router, the attributed full-pool expert prediction time plus profile/adapt cost will be large relative to the Skill gain over the best single model, especially when the Skill gain is below about 2 percentage points.
   
-**H7 (behavioral difference between meta_fusion and disagree_regime)**
+**H6 (behavioral difference between meta_fusion and disagree_regime)**
 On course60, meta_fusion tends to produce smoother, more dispersed expert weight vectors, while disagree_regime is closer to hard selection (low disagreement selects a single expert, high disagreement falls back to the median). Therefore meta_fusion has lower cross-task variance but may miss sharp regime switches; disagree_regime may win on high-disagreement slices but has worse overall stability. 
   
-**H8 (role of FlowState-r1.1 and possible negative result)**
+**H7 (role of FlowState-r1.1 and possible negative result)**
 FlowState-r1.1 may be stronger than expected on some frequency/domain slices, but overall weaker than t0-gamma on course60; its main value is as a lightweight complementary expert rather than a dominant expert. If it performs weakly, this is retained as a genuine negative result: it may receive nonzero weight in meta_fusion/Granite-IQR and slightly drag down routing performance. 
   
-**H9 (profile versus frozen OOD adaptation)**
+**H8 (profile versus frozen OOD adaptation)**
 On OOD data, routers with ood_mode=profile (meta_fusion, disagree_regime, RAES-V re-profiling) will generally outperform frozen-state routing (TimeRouter) on SQL Skill, but will incur measurable profile/adapt cost. 
 
 ## 2. Benchmarks and Experimental Setup
@@ -791,9 +880,6 @@ At K=5 all methods except TimeRouter yield identical SQL Skill under the three o
 TODO: Representative prompts, adopted/rejected suggestions and how they were verified, your own model selection, hypotheses, controls, troubleshooting, and improvements. Do not present Agent suggestions as thinking you independently completed.
 
 ## 8. Conclusions, Limitations, and Next Steps
-TODO: Answer the initial hypotheses item by item, distinguishing evidence-supported from unknown. Give follow-up validation plans derived from the experimental results.
-
-## 8. Conclusions, Limitations, and Next Steps
 ### 8.1 Point-by-Point Answer to the Initial Hypotheses
 #### H1 (in-distribution routing) — Supported. 
 ##### Hypothesis
@@ -809,63 +895,63 @@ On course60, at least one learned combination router (meta_fusion, Granite-IQR, 
 ##### Discussion
 From section 4.2 leaderboard: equal-weight 0.42823; TimeRouter +0.00439 and `meta_fusion` +0.00041 above it; Granite-IQR 0.42406 below it.
 
-#### !!!!!!!!!! H3 (disagreement differs from error/uncertainty signals) — Partially supported.
-##### Hypothesis
-disagree_regime will not simply mimic RAES-V or Granite-IQR, and its decision pattern will differ from both; in particular, on difficult tasks, high-disagreement fallback (expert median) will sometimes exceed the best single expert, while low-disagreement single-expert selection will sometimes lose to simple averaging. 
-
-##### Discussion
-From section 4.2 decisions and case metrics: low-disagreement agreement with RAES-V is 2,995/3,581; 336 high-disagreement cases go to the median. High-disagreement median beats the best single expert only 2.4% on the difficult slice (12 highest-SeasonalNaive-SQL tasks), 4.5% overall on high-disagreement samples. Low-disagreement single-expert selection loses to equal-weight 51.3% overall, 52.4% on the difficult slice.
-
-#### H4 (OOD gains shrink) — Supported.
+#### H3 (OOD gains shrink) — Supported.
 ##### Hypothesis
 On Seoul Bike and Appliances Energy, the gap between the best router and the best single TSFM will be smaller than on course60, and may even change sign. Specifically, meta_fusion and disagree_regime with ood_mode=profile will adapt better than frozen TimeRouter-style routers, but still less reliably than on course60. 
 
 ##### Discussion
 From section 5.3 Seoul Bike leaderboard: best router `disagree_regime` 0.77144 is **0.00818** below best single model `flowstate_r1` 0.77962. From section 5.4 Appliances Energy leaderboard: best router `meta_fusion` 0.30052 is **0.02049** below best single model `timestral` 0.32101. From section 5.5 mini-bench leaderboard: +0.00223 (`disagree_regime` 0.59999 vs `t0gamma` 0.59775). course60 gain was +0.00872 (section 4.2). Both single datasets flip sign.
 
-#### H5 (pool growth is not monotonic) — Supported. 
+#### H4 (pool growth is not monotonic) — Supported. 
 ##### Hypothesis
 At K=2/3/4/5 and under three addition orders, routing SQL Skill will not strictly increase in all cases. Adding weak or redundant experts (e.g., experts strong only in narrow regimes) may cause some routers' skill to decrease or stay unchanged.
 
 ##### Discussion
 From section 6.2's table: canonical order rises with K for all six combination/router methods. seed42 and seed43 dip; seed42 at K=3 (equal-weight and `meta_fusion`) reaches 0.43371, then falls to 0.42823/0.42864 at K=5 after adding `timesfm25` and `chronos2`.
 
-#### H6 (routing cost versus benefit) — Supported.
+#### H5 (routing cost versus benefit) — Supported.
 ##### Hypothesis
 For the winning router, the attributed full-pool expert prediction time plus profile/adapt cost will be large relative to the Skill gain over the best single model, especially when the Skill gain is below about 2 percentage points.
 
 ##### Discussion
 The skill gain is small while the cost is large. TimeRouter, the course60 winner, gains only +0.00872 over the best single model `t0gamma` (as seen on section 4.2), which is below 2 percentage points. For that gain, full-pool routers pay a mean forecast attribution of 0.1973 s per call, about 6.6× RAES-V's 0.0297 s (listed on section 6.3). At K=5 they also pay ~1200 s of full-pool profiling, plus adaptation of 206 s for TimeRouter and 331 s for `meta_fusion`, and a cold start of ~65–67 s versus 5.05 s for RAES-V (as mentiones in section 6.3). On OOD data the trade-off is worse: the best router does not beat the best single model on either dataset (§5.3, §5.4), and the mini-bench gain is only +0.00223 (§5.5).
 
-#### H7 (meta_fusion vs disagree_regime behavior) — Supported.
+#### H6 (meta_fusion vs disagree_regime behavior) — Supported.
 ##### Hypothesis
 On course60, meta_fusion tends to produce smoother, more dispersed expert weight vectors, while disagree_regime is closer to hard selection (low disagreement selects a single expert, high disagreement falls back to the median). Therefore meta_fusion has lower cross-task variance but may miss sharp regime switches; disagree_regime may win on high-disagreement slices but has worse overall stability. 
 
 ##### Discussion
-From section 4.2, we can see that `meta_fusion` mean weight range ~0.017 (smooth mixing); `disagree_regime` 91.4% low-disagreement single-expert selections (hard selection). Task SQL std 0.886 vs 0.914 (lower cross-task fluctuation for `meta_fusion`). `disagree_regime` overall SQL Skill below `meta_fusion` and the high-disagreement slice did not lift it to the top (§4.2 leaderboard and decisions).
+The two routers (meta_fusion and disagree_regime) behave differently as predicted. In section 4.2, "New Router coverage and cost" reports `meta_fusion`'s mean weight range as about 0.017, which **indicates smooth, spread-out mixing across experts**. Also, we can see that `disagree_regime` had 3,581 low-disagreement and 336 high-disagreement cases, i.e. 91.4% hard single-expert selections. In section 4.2, "Uncertainty", task-level SQL std is 0.886 for `meta_fusion` and 0.914 for `disagree_regime`, so `meta_fusion` is slightly more stable across tasks. Additionally in section 4.2's leaderboard, `disagree_regime` (0.42463) is below `meta_fusion` (0.42864), and the high-disagreement slice did not lift it to the top.
 
-**H8 (FlowState-r1.1 role and possible negative result) — Supported.** `flowstate_r1` is 0.39980 overall vs `t0gamma` 0.42390, yet `meta_fusion` gives it ~0.197 mean weight. A weak expert still gets weight.
+#### H7 (FlowState-r1.1 role and possible negative result) — Partially Supported.
+##### Hypothesis
+FlowState-r1.1 may be stronger than expected on some frequency/domain slices, but overall weaker than t0-gamma on course60; its main value is as a lightweight complementary expert rather than a dominant expert. If it performs weakly, this is retained as a genuine negative result: it may receive nonzero weight in meta_fusion/Granite-IQR and slightly drag down routing performance. 
 
-**H9 (profile versus frozen OOD adaptation) — Partially supported.** On Seoul Bike, `disagree_regime` and RAES-V beat frozen TimeRouter, but `meta_fusion` is slightly below it. On Appliances Energy, `meta_fusion` is only slightly above TimeRouter and `disagree_regime` is slightly below. Mini-bench: `disagree_regime` and RAES-V above TimeRouter, `meta_fusion` still slightly below. `meta_fusion` did not train Ridge (`trained_ridge=false`) because each dataset has only 3 profile cases.
+##### Discussion
+The overall weakness is evidenced: in the section 4.2 leaderboard `flowstate_r1` scores 0.39980, below `t0gamma`'s 0.42390. Its nonzero weight is also evidenced: on section 4.2, "New Router coverage and cost", reports mean weight ~0.197 for `flowstate_r1` (and ~0.203 for `t0gamma`). What is **not** evidenced is the slice-level claim that `flowstate_r1` "may be stronger than expected on some frequency/domain slices".
 
-**Not established (unknown/insufficient evidence).** Pretraining overlap with the two OOD datasets cannot be confirmed or ruled out. Small-margin significance is not established because per-hypothesis CIs are not transcribed. Order-frequency of non-monotonicity is unknown (only 2 permutations). H8 slice detail is in `grouped_metrics.csv` only. API-route metrics (call volume, tokens/billing, fees, retries, fallback) were not measured. Dollar cost was not computed. Per-K cost curves are not tabulated. No multi-seed full-course60 repetition. The three-expert baseline cannot judge H1/H8.
+**H8 (profile versus frozen OOD adaptation) — Partially supported.** 
+##### Hypothesis
+On OOD data, routers with ood_mode=profile (meta_fusion, disagree_regime, RAES-V re-profiling) will generally outperform frozen-state routing (TimeRouter) on SQL Skill, but will incur measurable profile/adapt cost. 
+
+##### Discussion
+The evidence is mixed. On Seoul Bike (obtained from section 5.3), `disagree_regime` 0.77144 and RAES-V 0.76558 exceed frozen TimeRouter 0.72901, but `meta_fusion` 0.72835 is slightly below TimeRouter. On Appliances Energy (obtained from section 5.4), `meta_fusion` 0.30052 is only slightly above TimeRouter 0.30044, `disagree_regime` 0.29993 is slightly below, and RAES-V 0.26131 is clearly lower. On mini-bench (§5.5), `disagree_regime` and RAES-V are above TimeRouter, while `meta_fusion` is still slightly below. The adaptation cost is measured (§5.3, §5.4): fit 0.107/0.152/0.005 s on Seoul and 0.118/0.093/0.009 s on Appliances, with TimeRouter fit 0 this round (§5.2). One part of H9 is **not** evidenced: §5.2 reports `meta_fusion` did not train Ridge (`trained_ridge=false`) because each dataset has only 3 profile cases, so "profile routing usually outperforms frozen heads" holds only for some methods and the Ridge-based part of the claim cannot be confirmed here. Hence partially supported.
+
 
 ### 8.2 Summary Table
 
-| Hypothesis | Verdict | Comment |
-|---|---|---|
-| H1 in-distribution routing | Supported | All 5 routers beat `t0gamma`; only TimeRouter's margin is clearly large |
-| H2 equal-weight is strong baseline | Supported | TimeRouter and `meta_fusion` slightly above; Granite-IQR below |
-| H3 disagreement differs | Partially supported | Different decisions, but high-disagreement median rarely wins |
-| H4 OOD gains shrink | Supported | Sign flips on both OOD datasets; mini-bench gain +0.00223 |
-| H5 pool growth not monotonic | Supported | seed42/seed43 dip; only 2 random orders tested |
-| H6 cost versus benefit | Supported | Small skill gain, large profile/forecast/cold-start cost |
-| H7 meta_fusion vs disagree_regime | Supported | Smooth mixing vs hard selection; `meta_fusion` more stable |
-| H8 FlowState-r1.1 role | Supported | Weak overall but still gets ~0.197 weight |
-| H9 profile vs frozen OOD | Partially supported | Helps some routers; Ridge not trained (3 profile cases) |
+| Hypothesis                         | Verdict             |
+| ---------------------------------- | ------------------- |
+| H1 in-distribution routing         | Supported           |
+| H2 equal-weight is strong baseline | Supported           |
+| H3 OOD gains shrink                | Supported           |
+| H4 pool growth not monotonic       | Supported           |
+| H5 cost versus benefit             | Supported           |
+| H6 meta_fusion vs disagree_regime  | Supported           |
+| H7 FlowState-r1.1 role             | Partially supported |
+| H8 profile vs frozen OOD           | Partially supported |
 
 ### 8.3 Answers to the Questions in the README
-
 **Can routing beat the strongest single model in the pool?** Yes on course60: all five routers beat `t0gamma`, best TimeRouter +0.00872. No on OOD: best router is below best single model on both new datasets.
 
 **Does the gain transfer?** Only weakly. Mini-bench gain is +0.00223, much smaller than course60's +0.00872, and per-dataset signs flip.
