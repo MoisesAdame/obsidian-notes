@@ -3,7 +3,6 @@
 
 ---
 ## Exercise 1
-
 Let the zero-mean causal stationary process satisfy
 
 $$
